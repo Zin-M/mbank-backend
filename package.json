@@ -1,0 +1,33 @@
+{
+  "name": "mbank-backend",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/Zin-M/mbank-backend#readme",
+  "bugs": {
+    "url": "https://github.com/Zin-M/mbank-backend/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zin-M/mbank-backend.git"
+  },
+  "license": "ISC",
+  "author": "ZMM",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "nodemon --exec node --loader ts-node/esm src/index.ts"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.0.1",
+    "nodemon": "^3.1.14",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  }
+}
