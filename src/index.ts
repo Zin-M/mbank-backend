@@ -1,16 +1,21 @@
-import express, { Request, Response } from "express";
+import { createServer } from "http";
+import app from "./app.js";
+import { initializeSocket } from "./socket.js";
+import config from "./config/index.js";
 
-const app = express();
-const port = process.env.PORT || 3000;
+// Create HTTP server from Express app (required for Socket.IO)
+const httpServer = createServer(app);
 
-// Middleware to parse JSON bodies
-app.use(express.json());
+// Initialize Socket.IO
+const io = initializeSocket(httpServer);
 
-// Typed route handler
-app.get("/", (req: Request, res: Response) => {
-  res.json({ message: "Hello, TypeScript with Express!" });
+// Start the server
+httpServer.listen(config.PORT, () => {
+  console.log(`🚀 Server is running at http://localhost:${config.PORT}`);
+  console.log(`📚 Swagger docs at http://localhost:${config.PORT}/api-docs`);
+  console.log(`🔌 Socket.IO is ready for connections`);
+  console.log(`🌍 Environment: ${config.NODE_ENV}`);
 });
 
-app.listen(port, () => {
-  console.log(`Server is running at http://localhost:${port}`);
-});
+// Export for potential use in tests
+export { httpServer, io };
