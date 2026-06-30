@@ -1,0 +1,200 @@
+import bcrypt from "bcrypt";
+import { CustomerRepository, OtpRepository } from "./auth.repository.js";
+import { 
+  registerSchema, 
+  loginSchema, 
+  verifyOtpSchema, 
+  resendOtpSchema, 
+  refreshTokenSchema,
+} from "./auth.schema.js";
+import type {
+  RegisterInput,
+  LoginInput,
+  VerifyOtpInput,
+  ResendOtpInput,
+  RefreshTokenInput
+} from "./auth.schema.js";
+import { generateTokens, verifyRefreshToken } from "../../utils/jwt.js";
+import { sendOtpEmail } from "../../utils/email.js";
+import config from "../../config/index.js";
+import prisma from "../../prisma/client.js";
+
+export class AuthService {
+  private customerRepo: CustomerRepository;
+  private otpRepo: OtpRepository;
+
+  constructor() {
+    this.customerRepo = new CustomerRepository();
+    this.otpRepo = new OtpRepository();
+  }
+
+  async register(data: RegisterInput) {
+    const validated = registerSchema.parse(data);
+
+    const existingCustomer = await this.customerRepo.findByEmail(validated.email);
+    if (existingCustomer) {
+      throw new Error("Email is already registered");
+    }
+
+    const passwordHash = await bcrypt.hash(validated.password, 12);
+
+    // Find or create default branch
+    let branch = await prisma.branch.findFirst();
+    if (!branch) {
+      branch = await prisma.branch.create({
+        data: { name: "Main Branch", address: "Headquarters" }
+      });
+    }
+
+    // Find or create default tier
+    let tier = await prisma.accountTier.findFirst();
+    if (!tier) {
+      tier = await prisma.accountTier.create({
+        data: { name: "Basic", maxDailyAmount: 1000, maxDailyCount: 5 }
+      });
+    }
+
+    const customer = await this.customerRepo.create({
+      branchId: branch.id,
+      tierId: tier.id,
+      fullName: validated.fullName,
+      email: validated.email,
+      passwordHash,
+    });
+
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + config.OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    await this.otpRepo.create({
+      customerId: customer.id,
+      code: otpCode,
+      expiresAt,
+    });
+
+    await sendOtpEmail(customer.email, otpCode, customer.fullName).catch((err) => {
+      console.error("Failed to send OTP email:", err);
+    });
+
+    return {
+      customerId: customer.id,
+      email: customer.email,
+      message: "OTP sent to your email",
+    };
+  }
+
+  async verifyOtp(data: VerifyOtpInput) {
+    const validated = verifyOtpSchema.parse(data);
+
+    const customer = await this.customerRepo.findByEmail(validated.email);
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
+
+    if (customer.status !== "Unverified") {
+      throw new Error("Customer is already verified");
+    }
+
+    const latestOtp = await this.otpRepo.findLatestByCustomerId(customer.id);
+    if (!latestOtp) {
+      throw new Error("No OTP found. Please request a new one.");
+    }
+
+    if (latestOtp.code !== validated.otp) {
+      throw new Error("Invalid OTP");
+    }
+
+    if (new Date() > latestOtp.expiresAt) {
+      throw new Error("OTP has expired. Please request a new one.");
+    }
+
+    await this.otpRepo.markAsUsed(latestOtp.id);
+    await this.customerRepo.updateStatus(customer.id, "Pending_Approval");
+
+    return { message: "Email verified successfully. Your account is pending approval." };
+  }
+
+  async resendOtp(data: ResendOtpInput) {
+    const validated = resendOtpSchema.parse(data);
+
+    const customer = await this.customerRepo.findByEmail(validated.email);
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
+
+    if (customer.status !== "Unverified") {
+      throw new Error("Customer is already verified");
+    }
+
+    await this.otpRepo.invalidateAll(customer.id);
+
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + config.OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    await this.otpRepo.create({
+      customerId: customer.id,
+      code: otpCode,
+      expiresAt,
+    });
+
+    await sendOtpEmail(customer.email, otpCode, customer.fullName).catch((err) => {
+      console.error("Failed to send OTP email:", err);
+    });
+
+    return { message: "OTP resent to your email" };
+  }
+
+  async login(data: LoginInput) {
+    const validated = loginSchema.parse(data);
+
+    const customer = await this.customerRepo.findByEmail(validated.email);
+    if (!customer) {
+      throw new Error("Invalid credentials");
+    }
+
+    const isValidPassword = await bcrypt.compare(validated.password, customer.passwordHash);
+    if (!isValidPassword) {
+      throw new Error("Invalid credentials");
+    }
+
+    if (customer.status === "Unverified") {
+      throw new Error("Please verify your email first");
+    }
+    if (customer.status === "Pending_Approval") {
+      throw new Error("Your account is pending approval");
+    }
+    if (customer.status === "Rejected") {
+      throw new Error("Your account has been rejected");
+    }
+
+    const tokens = generateTokens({ customerId: customer.id, email: customer.email });
+
+    return {
+      ...tokens,
+      customer: {
+        id: customer.id,
+        fullName: customer.fullName,
+        email: customer.email,
+        status: customer.status,
+      },
+    };
+  }
+
+  async refreshToken(data: RefreshTokenInput) {
+    const validated = refreshTokenSchema.parse(data);
+
+    const payload = verifyRefreshToken(validated.refreshToken);
+    
+    const customer = await this.customerRepo.findById(payload.customerId);
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
+
+    if (customer.status !== "Active") {
+      throw new Error("Account is not active");
+    }
+
+    const tokens = generateTokens({ customerId: customer.id, email: customer.email });
+
+    return tokens;
+  }
+}
