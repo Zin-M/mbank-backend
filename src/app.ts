@@ -2,7 +2,7 @@ import cors from "cors";
 import express from "express";
 import config from "./config/index.js";
 import { errorHandler } from "./middlewares/error-handler.js";
-import userRoutes from "./modules/user/user.routes.js";
+import authRoutes from "./modules/auth/auth.routes.js";
 import { setupSwagger } from "./swagger/index.js";
 
 /**
@@ -19,7 +19,7 @@ app.use(express.urlencoded({ extended: true }));
 setupSwagger(app);
 
 // --------------- Routes --------------------------
-app.use("/api/users", userRoutes);
+app.use("/api/auth", authRoutes);
 
 // --------------- Error Handling (must be last) ---
 app.use(errorHandler);

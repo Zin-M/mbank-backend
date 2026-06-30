@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -12,16 +10,78 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─── User ────────────────────────────────────────────
+// ─── Enums ───────────────────────────────────────────
 
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String
-  phone     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("users")
+enum CustomerStatus {
+  Unverified
+  Pending_Approval
+  Active
+  Rejected
 }
 
+// ─── Branch ──────────────────────────────────────────
+
+model Branch {
+  id        String   @id @default(uuid()) @map("branch_id")
+  name      String   @map("branch_name")
+  address   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  customers Customer[]
+
+  @@map("branches")
+}
+
+// ─── Account Tier ────────────────────────────────────
+
+model AccountTier {
+  id                      String   @id @default(uuid()) @map("tier_id")
+  name                    String   @map("tier_name")
+  maxDailyAmount          Decimal  @default(0) @map("max_daily_amount")
+  maxDailyCount           Int      @default(0) @map("max_daily_count")
+  requiresStepUpAuth      Boolean  @default(false) @map("requires_step_up_auth")
+  qualifyingDepositVolume Decimal  @default(0) @map("qualifying_deposit_volume")
+  qualifyingAccountDays   Int      @default(0) @map("qualifying_account_days")
+  qualifyingTxCount       Int      @default(0) @map("qualifying_tx_count")
+
+  customers Customer[]
+
+  @@map("account_tiers")
+}
+
+// ─── Customer ────────────────────────────────────────
+
+model Customer {
+  id           String         @id @default(uuid()) @map("customer_id")
+  branchId     String         @map("branch_id")
+  tierId       String         @map("tier_id")
+  fullName     String         @map("full_name")
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  status       CustomerStatus @default(Unverified)
+  approvedBy   String?        @map("approved_by")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  // Relations
+  branch Branch      @relation(fields: [branchId], references: [id])
+  tier   AccountTier @relation(fields: [tierId], references: [id])
+  otps   Otp[]
+
+  @@map("customers")
+}
+
+// ─── OTP ─────────────────────────────────────────────
+
+model Otp {
+  id         String   @id @default(uuid())
+  customerId String   @map("customer_id")
+  code       String
+  expiresAt  DateTime @map("expires_at")
+  isUsed     Boolean  @default(false) @map("is_used")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("otps")
+}
