@@ -18,6 +18,7 @@ import { generateTokens, verifyRefreshToken } from "../../utils/jwt.js";
 import { sendOtpEmail } from "../../utils/email.js";
 import config from "../../config/index.js";
 import prisma from "../../prisma/client.js";
+import { HttpError } from "../../utils/http-error.js";
 
 export class AuthService {
   private customerRepo: CustomerRepository;
@@ -33,7 +34,7 @@ export class AuthService {
 
     const existingCustomer = await this.customerRepo.findByEmail(validated.email);
     if (existingCustomer) {
-      throw new Error("Email is already registered");
+      throw new HttpError(400, "Email is already registered");
     }
 
     const passwordHash = await bcrypt.hash(validated.password, 12);
@@ -87,24 +88,24 @@ export class AuthService {
 
     const customer = await this.customerRepo.findByEmail(validated.email);
     if (!customer) {
-      throw new Error("Customer not found");
+      throw new HttpError(404, "Customer not found");
     }
 
     if (customer.status !== "Unverified") {
-      throw new Error("Customer is already verified");
+      throw new HttpError(400, "Customer is already verified");
     }
 
     const latestOtp = await this.otpRepo.findLatestByCustomerId(customer.id);
     if (!latestOtp) {
-      throw new Error("No OTP found. Please request a new one.");
+      throw new HttpError(400, "No OTP found. Please request a new one.");
     }
 
     if (latestOtp.code !== validated.otp) {
-      throw new Error("Invalid OTP");
+      throw new HttpError(400, "Invalid OTP");
     }
 
     if (new Date() > latestOtp.expiresAt) {
-      throw new Error("OTP has expired. Please request a new one.");
+      throw new HttpError(400, "OTP has expired. Please request a new one.");
     }
 
     await this.otpRepo.markAsUsed(latestOtp.id);
@@ -118,11 +119,11 @@ export class AuthService {
 
     const customer = await this.customerRepo.findByEmail(validated.email);
     if (!customer) {
-      throw new Error("Customer not found");
+      throw new HttpError(404, "Customer not found");
     }
 
     if (customer.status !== "Unverified") {
-      throw new Error("Customer is already verified");
+      throw new HttpError(400, "Customer is already verified");
     }
 
     await this.otpRepo.invalidateAll(customer.id);
@@ -148,22 +149,22 @@ export class AuthService {
 
     const customer = await this.customerRepo.findByEmail(validated.email);
     if (!customer) {
-      throw new Error("Invalid credentials");
+      throw new HttpError(400, "Invalid credentials");
     }
 
     const isValidPassword = await bcrypt.compare(validated.password, customer.passwordHash);
     if (!isValidPassword) {
-      throw new Error("Invalid credentials");
+      throw new HttpError(400, "Invalid credentials");
     }
 
     if (customer.status === "Unverified") {
-      throw new Error("Please verify your email first");
+      throw new HttpError(403, "Please verify your email first");
     }
     if (customer.status === "Pending_Approval") {
-      throw new Error("Your account is pending approval");
+      throw new HttpError(403, "Your account is pending approval");
     }
     if (customer.status === "Rejected") {
-      throw new Error("Your account has been rejected");
+      throw new HttpError(403, "Your account has been rejected");
     }
 
     const tokens = generateTokens({ customerId: customer.id, email: customer.email });
@@ -186,11 +187,11 @@ export class AuthService {
     
     const customer = await this.customerRepo.findById(payload.customerId);
     if (!customer) {
-      throw new Error("Customer not found");
+      throw new HttpError(404, "Customer not found");
     }
 
     if (customer.status !== "Active") {
-      throw new Error("Account is not active");
+      throw new HttpError(403, "Account is not active");
     }
 
     const tokens = generateTokens({ customerId: customer.id, email: customer.email });

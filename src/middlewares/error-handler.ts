@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { errorResponse } from "../utils/api-response.js";
+import { HttpError } from "../utils/http-error.js";
 
 /**
  * Global error-handling middleware.
@@ -20,6 +21,24 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json(
       errorResponse("Validation failed", JSON.stringify(fieldErrors)),
     );
+    return;
+  }
+
+  // --- Expected application errors ---
+  if (err instanceof HttpError) {
+    res.status(err.statusCode).json(errorResponse(err.message));
+    return;
+  }
+
+  // --- Malformed JSON request body ---
+  if (
+    err instanceof SyntaxError &&
+    "statusCode" in err &&
+    err.statusCode === 400 &&
+    "type" in err &&
+    err.type === "entity.parse.failed"
+  ) {
+    res.status(400).json(errorResponse("Invalid JSON body"));
     return;
   }
 
