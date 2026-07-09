@@ -1,23 +1,29 @@
 import { z } from "zod";
 
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email({ message: "A valid email address is required" });
+
 export const registerSchema = z.object({
   fullName: z.string().min(2, { message: "Full name must be at least 2 characters" }),
-  email: z.string().email({ message: "A valid email address is required" }),
+  email: emailSchema,
   password: z.string().min(8, { message: "Password must be at least 8 characters" }),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email({ message: "A valid email address is required" }),
+  email: emailSchema,
   password: z.string().min(1, { message: "Password is required" }),
 });
 
 export const verifyOtpSchema = z.object({
-  email: z.string().email({ message: "A valid email address is required" }),
+  email: emailSchema,
   otp: z.string().length(6, { message: "OTP must be 6 digits" }),
 });
 
 export const resendOtpSchema = z.object({
-  email: z.string().email({ message: "A valid email address is required" }),
+  email: emailSchema,
 });
 
 export const refreshTokenSchema = z.object({

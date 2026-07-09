@@ -7,7 +7,14 @@ export class CustomerRepository {
   }
 
   async findByEmail(email: string) {
-    return prisma.customer.findUnique({ where: { email } });
+    return prisma.customer.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
+    });
   }
 
   async findById(id: string) {

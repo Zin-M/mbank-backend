@@ -1,0 +1,280 @@
+import { Router } from "express";
+import { CustomerManagementController } from "./customer-management.controller.js";
+import { authenticateManager, authorizeRoles } from "../../middlewares/auth.js";
+
+const router = Router();
+const controller = new CustomerManagementController();
+
+router.use(authenticateManager, authorizeRoles("Admin", "Branch_Manager"));
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     UpdateCustomerInput:
+ *       type: object
+ *       properties:
+ *         branchId:
+ *           type: string
+ *           format: uuid
+ *         tierId:
+ *           type: string
+ *           format: uuid
+ *         fullName:
+ *           type: string
+ *           minLength: 2
+ *         email:
+ *           type: string
+ *           format: email
+ *         password:
+ *           type: string
+ *           minLength: 8
+ *         status:
+ *           type: string
+ *           enum: [Unverified, Pending_Approval, Active, Rejected]
+ *     UpdateCustomerStatusInput:
+ *       type: object
+ *       required:
+ *         - status
+ *       properties:
+ *         status:
+ *           type: string
+ *           enum: [Unverified, Pending_Approval, Active, Rejected]
+ */
+
+/**
+ * @openapi
+ * /api/manager/customers:
+ *   get:
+ *     tags:
+ *       - Customer Management
+ *     summary: List customer accounts
+ *     description: Admin managers can view all customers. Branch managers can view only customers in their own branch.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [Unverified, Pending_Approval, Active, Rejected]
+ *       - in: query
+ *         name: branchId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Customer list
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ */
+router.get("/", controller.listCustomers);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}:
+ *   get:
+ *     tags:
+ *       - Customer Management
+ *     summary: Get a customer account
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Customer account
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer not found
+ */
+router.get("/:customerId", controller.getCustomer);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}:
+ *   patch:
+ *     tags:
+ *       - Customer Management
+ *     summary: Update a customer account
+ *     description: Updates account details such as branch, tier, name, email, password, or status.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateCustomerInput'
+ *     responses:
+ *       200:
+ *         description: Customer updated successfully
+ *       400:
+ *         description: Validation failed or email already registered
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer, branch, or tier not found
+ */
+router.patch("/:customerId", controller.updateCustomer);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}/status:
+ *   patch:
+ *     tags:
+ *       - Customer Management
+ *     summary: Update customer status
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateCustomerStatusInput'
+ *     responses:
+ *       200:
+ *         description: Customer status updated successfully
+ *       400:
+ *         description: Validation failed
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer not found
+ */
+router.patch("/:customerId/status", controller.updateCustomerStatus);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}/approve:
+ *   patch:
+ *     tags:
+ *       - Customer Management
+ *     summary: Approve a customer account
+ *     description: Sets customer status to Active.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Customer approved successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer not found
+ */
+router.patch("/:customerId/approve", controller.approveCustomer);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}/reject:
+ *   patch:
+ *     tags:
+ *       - Customer Management
+ *     summary: Reject a customer account
+ *     description: Sets customer status to Rejected.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Customer rejected successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer not found
+ */
+router.patch("/:customerId/reject", controller.rejectCustomer);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}:
+ *   delete:
+ *     tags:
+ *       - Customer Management
+ *     summary: Delete a customer account
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Customer deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer not found
+ */
+router.delete("/:customerId", controller.deleteCustomer);
+
+export default router;
