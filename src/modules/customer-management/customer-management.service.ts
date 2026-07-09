@@ -11,6 +11,8 @@ import type {
 } from "./customer-management.schema.js";
 import { HttpError } from "../../utils/http-error.js";
 import type { CustomerStatus, Prisma } from "../../generated/prisma/client.js";
+import type { AuditEntry } from "../audit/audit.repository.js";
+import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 
 export class CustomerManagementService {
   private customerRepo: CustomerManagementRepository;
@@ -91,6 +93,7 @@ export class CustomerManagementService {
     managerId: string,
     customerId: string,
     data: unknown,
+    ipAddress?: string,
   ) {
     const manager = await this.getActiveManager(managerId);
     const param = customerIdParamSchema.parse({ customerId });
@@ -130,13 +133,26 @@ export class CustomerManagementService {
 
     const updateData = await this.buildCustomerUpdateData(validated, manager.id);
 
-    return this.customerRepo.updateCustomer(param.customerId, updateData);
+    const tierChanged = Boolean(validated.tierId) && validated.tierId !== customer.tierId;
+    const audit = this.buildAuditEntry(
+      manager.id,
+      customer.branchId,
+      param.customerId,
+      tierChanged ? AUDIT_ACTIONS.CUSTOMER_TIER_CHANGED : AUDIT_ACTIONS.CUSTOMER_UPDATED,
+      tierChanged
+        ? { from: customer.tierId, to: validated.tierId }
+        : { changed: Object.keys(validated) },
+      ipAddress,
+    );
+
+    return this.customerRepo.updateCustomer(param.customerId, updateData, audit);
   }
 
   async updateCustomerStatus(
     managerId: string,
     customerId: string,
     data: unknown,
+    ipAddress?: string,
   ) {
     const manager = await this.getActiveManager(managerId);
     const param = customerIdParamSchema.parse({ customerId });
@@ -151,18 +167,27 @@ export class CustomerManagementService {
 
     const updateData = this.buildStatusUpdateData(validated.status, manager.id);
 
-    return this.customerRepo.updateCustomer(param.customerId, updateData);
+    const audit = this.buildAuditEntry(
+      manager.id,
+      customer.branchId,
+      param.customerId,
+      this.statusActionType(validated.status),
+      { from: customer.status, to: validated.status },
+      ipAddress,
+    );
+
+    return this.customerRepo.updateCustomer(param.customerId, updateData, audit);
   }
 
-  async approveCustomer(managerId: string, customerId: string) {
-    return this.updateCustomerStatus(managerId, customerId, { status: "Active" });
+  async approveCustomer(managerId: string, customerId: string, ipAddress?: string) {
+    return this.updateCustomerStatus(managerId, customerId, { status: "Active" }, ipAddress);
   }
 
-  async rejectCustomer(managerId: string, customerId: string) {
-    return this.updateCustomerStatus(managerId, customerId, { status: "Rejected" });
+  async rejectCustomer(managerId: string, customerId: string, ipAddress?: string) {
+    return this.updateCustomerStatus(managerId, customerId, { status: "Rejected" }, ipAddress);
   }
 
-  async deleteCustomer(managerId: string, customerId: string) {
+  async deleteCustomer(managerId: string, customerId: string, ipAddress?: string) {
     const manager = await this.getActiveManager(managerId);
     const validated = customerIdParamSchema.parse({ customerId });
 
@@ -173,7 +198,16 @@ export class CustomerManagementService {
 
     this.assertCanAccessCustomer(manager, customer.branchId);
 
-    return this.customerRepo.deleteCustomer(validated.customerId);
+    const audit = this.buildAuditEntry(
+      manager.id,
+      customer.branchId,
+      validated.customerId,
+      AUDIT_ACTIONS.CUSTOMER_DELETED,
+      { email: customer.email, status: customer.status },
+      ipAddress,
+    );
+
+    return this.customerRepo.deleteCustomer(validated.customerId, audit);
   }
 
   private async getActiveManager(managerId: string) {
@@ -237,6 +271,32 @@ export class CustomerManagementService {
     return {
       status,
       approvedBy: status === "Active" || status === "Rejected" ? managerId : null,
+    };
+  }
+
+  private statusActionType(status: CustomerStatus): string {
+    if (status === "Active") return AUDIT_ACTIONS.CUSTOMER_APPROVED;
+    if (status === "Rejected") return AUDIT_ACTIONS.CUSTOMER_REJECTED;
+    return AUDIT_ACTIONS.CUSTOMER_STATUS_CHANGED;
+  }
+
+  private buildAuditEntry(
+    managerId: string,
+    branchId: string,
+    customerId: string,
+    actionType: string,
+    metadata: Prisma.InputJsonValue,
+    ipAddress?: string,
+  ): AuditEntry {
+    return {
+      actorType: "Manager",
+      managerId,
+      branchId,
+      actionType,
+      targetType: "Customer",
+      targetId: customerId,
+      metadata,
+      ipAddress,
     };
   }
 }

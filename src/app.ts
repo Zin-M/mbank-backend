@@ -2,10 +2,15 @@ import cors from "cors";
 import express from "express";
 import config from "./config/index.js";
 import { errorHandler } from "./middlewares/error-handler.js";
+import auditRoutes from "./modules/audit/audit.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import customerManagementRoutes from "./modules/customer-management/customer-management.routes.js";
 import managerAuthRoutes from "./modules/manager-auth/manager-auth.routes.js";
+import managerTransactionsRoutes from "./modules/manager-transactions/manager-transactions.routes.js";
+import monitoringRoutes from "./modules/monitoring/monitoring.routes.js";
 import systemSettingsRoutes from "./modules/system-settings/system-settings.routes.js";
+import transactionsRoutes from "./modules/transactions/transactions.routes.js";
+import { monitorPageHtml } from "./realtime/monitor-page.js";
 import { setupSwagger } from "./swagger/index.js";
 
 /**
@@ -26,6 +31,15 @@ app.use("/api/auth", authRoutes);
 app.use("/api/manager", managerAuthRoutes);
 app.use("/api/manager/customers", customerManagementRoutes);
 app.use("/api/manager/system-settings", systemSettingsRoutes);
+app.use("/api/manager/transactions", managerTransactionsRoutes);
+app.use("/api/manager/dashboard", monitoringRoutes);
+app.use("/api/manager/audit-logs", auditRoutes);
+app.use("/api/transactions", transactionsRoutes);
+
+// --------------- Live Monitoring Test Page -------
+app.get("/monitor", (_req, res) => {
+  res.type("html").send(monitorPageHtml);
+});
 
 // --------------- Error Handling (must be last) ---
 app.use(errorHandler);

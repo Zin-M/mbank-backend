@@ -1,0 +1,15 @@
+/**
+ * Canonical audit action-type strings. Stored as VARCHAR so new actions can be
+ * added here without a schema migration.
+ */
+export const AUDIT_ACTIONS = {
+  CUSTOMER_APPROVED: "CUSTOMER_APPROVED",
+  CUSTOMER_REJECTED: "CUSTOMER_REJECTED",
+  CUSTOMER_STATUS_CHANGED: "CUSTOMER_STATUS_CHANGED",
+  CUSTOMER_TIER_CHANGED: "CUSTOMER_TIER_CHANGED",
+  CUSTOMER_UPDATED: "CUSTOMER_UPDATED",
+  CUSTOMER_DELETED: "CUSTOMER_DELETED",
+  TRANSACTION_ROLLED_BACK: "TRANSACTION_ROLLED_BACK",
+} as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

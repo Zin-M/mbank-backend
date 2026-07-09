@@ -72,6 +72,7 @@ model Manager {
   // Relations
   branch                Branch          @relation(fields: [branchId], references: [id])
   updatedSystemSettings SystemSetting[]
+  auditLogs             AuditLog[]
 
   @@map("managers")
 }
@@ -110,11 +111,73 @@ model Customer {
   createdAt    DateTime       @default(now()) @map("created_at")
 
   // Relations
-  branch Branch      @relation(fields: [branchId], references: [id])
-  tier   AccountTier @relation(fields: [tierId], references: [id])
-  otps   Otp[]
+  branch    Branch      @relation(fields: [branchId], references: [id])
+  tier      AccountTier @relation(fields: [tierId], references: [id])
+  otps      Otp[]
+  accounts  Account[]
+  auditLogs AuditLog[]
 
   @@map("customers")
+}
+
+// ─── Account ─────────────────────────────────────────
+
+enum AccountStatus {
+  Active
+  Frozen
+}
+
+model Account {
+  id            String        @id @default(uuid()) @map("account_id")
+  customerId    String        @map("customer_id")
+  accountNumber String        @unique @map("account_number")
+  balance       Decimal       @default(0) @db.Decimal(18, 2)
+  status        AccountStatus @default(Active)
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  customer     Customer      @relation(fields: [customerId], references: [id])
+  transactions Transaction[]
+
+  @@map("accounts")
+}
+
+// ─── Transaction ─────────────────────────────────────
+
+enum TransactionType {
+  Deposit
+  Withdrawal
+  Transfer_In
+  Transfer_Out
+  Reversal_Credit
+  Reversal_Debit
+}
+
+enum TransactionStatus {
+  Pending
+  Completed
+  Failed
+  RolledBack
+}
+
+model Transaction {
+  id             String            @id @default(uuid()) @map("transaction_id")
+  accountId      String            @map("account_id")
+  type           TransactionType   @map("transaction_type")
+  amount         Decimal           @db.Decimal(18, 2)
+  status         TransactionStatus @default(Pending)
+  referenceId    String?           @map("reference_id")
+  idempotencyKey String?           @map("idempotency_key")
+  createdAt      DateTime          @default(now()) @map("timestamp")
+
+  // Relations
+  account   Account       @relation(fields: [accountId], references: [id])
+  reference Transaction?  @relation("TransactionReference", fields: [referenceId], references: [id])
+  reversals Transaction[] @relation("TransactionReference")
+
+  @@unique([accountId, idempotencyKey])
+  @@index([accountId, createdAt])
+  @@map("transactions")
 }
 
 // ─── OTP ─────────────────────────────────────────────
@@ -131,4 +194,34 @@ model Otp {
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@map("otps")
+}
+
+// ─── Audit Log ───────────────────────────────────────
+
+enum AuditActorType {
+  Manager
+  Customer
+  System
+}
+
+model AuditLog {
+  id         String         @id @default(uuid()) @map("log_id")
+  actorType  AuditActorType @map("actor_type")
+  managerId  String?        @map("manager_id")
+  customerId String?        @map("customer_id")
+  branchId   String?        @map("branch_id")
+  actionType String         @map("action_type")
+  targetType String         @map("target_type")
+  targetId   String         @map("target_id")
+  metadata   Json?
+  ipAddress  String?        @map("ip_address")
+  createdAt  DateTime       @default(now()) @map("timestamp")
+
+  // Relations
+  manager  Manager?  @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([branchId, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
 }

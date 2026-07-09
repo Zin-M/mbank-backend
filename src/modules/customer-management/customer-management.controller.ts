@@ -39,6 +39,7 @@ export class CustomerManagementController {
         req.manager!.managerId,
         req.params.customerId as string,
         req.body,
+        req.ip,
       );
       res.json(successResponse(result, "Customer updated successfully"));
     } catch (error) {
@@ -52,6 +53,7 @@ export class CustomerManagementController {
         req.manager!.managerId,
         req.params.customerId as string,
         req.body,
+        req.ip,
       );
       res.json(successResponse(result, "Customer status updated successfully"));
     } catch (error) {
@@ -64,6 +66,7 @@ export class CustomerManagementController {
       const result = await this.service.approveCustomer(
         req.manager!.managerId,
         req.params.customerId as string,
+        req.ip,
       );
       res.json(successResponse(result, "Customer approved successfully"));
     } catch (error) {
@@ -76,6 +79,7 @@ export class CustomerManagementController {
       const result = await this.service.rejectCustomer(
         req.manager!.managerId,
         req.params.customerId as string,
+        req.ip,
       );
       res.json(successResponse(result, "Customer rejected successfully"));
     } catch (error) {
@@ -88,6 +92,7 @@ export class CustomerManagementController {
       const result = await this.service.deleteCustomer(
         req.manager!.managerId,
         req.params.customerId as string,
+        req.ip,
       );
       res.json(successResponse(result, "Customer deleted successfully"));
     } catch (error) {

@@ -63,6 +63,8 @@ export class AuthService {
       passwordHash,
     });
 
+    await this.createAccountForCustomer(customer.id);
+
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + config.OTP_EXPIRY_MINUTES * 60 * 1000);
 
@@ -197,5 +199,29 @@ export class AuthService {
     const tokens = generateTokens({ customerId: customer.id, email: customer.email });
 
     return tokens;
+  }
+
+  private async createAccountForCustomer(customerId: string) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const accountNumber = this.generateAccountNumber();
+
+      try {
+        return await prisma.account.create({
+          data: { customerId, accountNumber },
+        });
+      } catch (error: any) {
+        if (error?.code === "P2002") {
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw new HttpError(500, "Failed to allocate an account number");
+  }
+
+  private generateAccountNumber(): string {
+    const random = Math.floor(1000000000 + Math.random() * 9000000000);
+    return `10${random}`;
   }
 }

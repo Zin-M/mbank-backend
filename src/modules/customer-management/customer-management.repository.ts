@@ -1,5 +1,7 @@
 import prisma from "../../prisma/client.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { writeAuditLog } from "../audit/audit.repository.js";
+import type { AuditEntry } from "../audit/audit.repository.js";
 
 export class CustomerManagementRepository {
   private readonly customerSelect = {
@@ -95,18 +97,47 @@ export class CustomerManagementRepository {
     return Boolean(tier);
   }
 
-  async updateCustomer(customerId: string, data: Prisma.CustomerUncheckedUpdateInput) {
-    return prisma.customer.update({
-      where: { id: customerId },
-      data,
-      select: this.customerSelect,
+  async updateCustomer(
+    customerId: string,
+    data: Prisma.CustomerUncheckedUpdateInput,
+    audit?: AuditEntry,
+  ) {
+    if (!audit) {
+      return prisma.customer.update({
+        where: { id: customerId },
+        data,
+        select: this.customerSelect,
+      });
+    }
+
+    // Update + audit row commit together (atomic, consistent).
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.customer.update({
+        where: { id: customerId },
+        data,
+        select: this.customerSelect,
+      });
+      await writeAuditLog(tx, audit);
+      return updated;
     });
   }
 
-  async deleteCustomer(customerId: string) {
-    return prisma.customer.delete({
-      where: { id: customerId },
-      select: this.customerSelect,
+  async deleteCustomer(customerId: string, audit?: AuditEntry) {
+    if (!audit) {
+      return prisma.customer.delete({
+        where: { id: customerId },
+        select: this.customerSelect,
+      });
+    }
+
+    return prisma.$transaction(async (tx) => {
+      // targetId is a plain TEXT column (no FK), so the deleted customer's id
+      // survives in the audit trail regardless of ordering.
+      await writeAuditLog(tx, audit);
+      return tx.customer.delete({
+        where: { id: customerId },
+        select: this.customerSelect,
+      });
     });
   }
 }

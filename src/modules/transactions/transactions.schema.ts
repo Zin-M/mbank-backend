@@ -1,0 +1,67 @@
+import { z } from "zod";
+
+const amountSchema = z
+  .union([z.number(), z.string()])
+  .transform((val) => (typeof val === "string" ? Number(val) : val))
+  .pipe(
+    z
+      .number()
+      .finite()
+      .positive({ message: "Amount must be greater than 0" }),
+  )
+  .refine((val) => Math.round(val * 100) === val * 100, {
+    message: "Amount must not have more than 2 decimal places",
+  });
+
+export const idempotencyKeySchema = z
+  .string()
+  .trim()
+  .min(1, { message: "Idempotency-Key header is required" })
+  .max(255);
+
+export const depositSchema = z.object({
+  amount: amountSchema,
+});
+
+export const withdrawSchema = z.object({
+  amount: amountSchema,
+});
+
+export const transferSchema = z.object({
+  toAccountNumber: z
+    .string()
+    .trim()
+    .min(1, { message: "Recipient account number is required" }),
+  amount: amountSchema,
+});
+
+export const transactionTypeSchema = z.enum([
+  "Deposit",
+  "Withdrawal",
+  "Transfer_In",
+  "Transfer_Out",
+]);
+
+export const transactionStatusSchema = z.enum([
+  "Pending",
+  "Completed",
+  "Failed",
+  "RolledBack",
+]);
+
+export const listTransactionsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  type: transactionTypeSchema.optional(),
+  status: transactionStatusSchema.optional(),
+});
+
+export const transactionIdParamSchema = z.object({
+  transactionId: z.string().uuid({ message: "A valid transaction ID is required" }),
+});
+
+export type DepositInput = z.infer<typeof depositSchema>;
+export type WithdrawInput = z.infer<typeof withdrawSchema>;
+export type TransferInput = z.infer<typeof transferSchema>;
+export type ListTransactionsQueryInput = z.infer<typeof listTransactionsQuerySchema>;
+export type TransactionIdParamInput = z.infer<typeof transactionIdParamSchema>;

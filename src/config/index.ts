@@ -29,6 +29,9 @@ const config = {
 
   // OTP
   OTP_EXPIRY_MINUTES: parseInt(process.env.OTP_EXPIRY_MINUTES || "5", 10),
+
+  // Monitoring — transactions at or above this amount raise a high-value alert
+  HIGH_VALUE_ALERT_THRESHOLD: parseInt(process.env.HIGH_VALUE_ALERT_THRESHOLD || "10000", 10),
 };
 
 export default config;
