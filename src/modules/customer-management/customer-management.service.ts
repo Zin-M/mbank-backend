@@ -5,6 +5,7 @@ import {
   listCustomersQuerySchema,
   updateCustomerSchema,
   updateCustomerStatusSchema,
+  accountActionSchema,
 } from "./customer-management.schema.js";
 import type {
   UpdateCustomerInput,
@@ -13,6 +14,7 @@ import { HttpError } from "../../utils/http-error.js";
 import type { CustomerStatus, Prisma } from "../../generated/prisma/client.js";
 import type { AuditEntry } from "../audit/audit.repository.js";
 import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
+import { emitAccountFrozen, emitAccountUnfrozen } from "../../realtime/monitor.js";
 
 export class CustomerManagementService {
   private customerRepo: CustomerManagementRepository;
@@ -79,14 +81,16 @@ export class CustomerManagementService {
     const manager = await this.getActiveManager(managerId);
     const validated = customerIdParamSchema.parse({ customerId });
 
-    const customer = await this.customerRepo.findCustomerById(validated.customerId);
+    const customer = await this.customerRepo.findCustomerDetailById(validated.customerId);
     if (!customer) {
       throw new HttpError(404, "Customer not found");
     }
 
     this.assertCanAccessCustomer(manager, customer.branchId);
 
-    return customer;
+    // The domain has one account per customer; expose it as a single object.
+    const { accounts, ...rest } = customer;
+    return { ...rest, account: accounts[0] ?? null };
   }
 
   async updateCustomer(
@@ -185,6 +189,97 @@ export class CustomerManagementService {
 
   async rejectCustomer(managerId: string, customerId: string, ipAddress?: string) {
     return this.updateCustomerStatus(managerId, customerId, { status: "Rejected" }, ipAddress);
+  }
+
+  async freezeAccount(managerId: string, customerId: string, body: unknown, ipAddress?: string) {
+    return this.changeFreezeStatus(managerId, customerId, body, "freeze", ipAddress);
+  }
+
+  async unfreezeAccount(managerId: string, customerId: string, body: unknown, ipAddress?: string) {
+    return this.changeFreezeStatus(managerId, customerId, body, "unfreeze", ipAddress);
+  }
+
+  /**
+   * Freeze or unfreeze a customer by flipping their status (Active ⇆ Frozen). A
+   * frozen customer is blocked from all deposits, withdrawals, and transfers (both
+   * sending and receiving) until unfrozen. The status flip and its audit row commit
+   * atomically; a live account:frozen / account:unfrozen event is pushed to the
+   * monitoring dashboard. Only Active customers can be frozen (and only Frozen ones
+   * unfrozen) — this never overrides the KYC lifecycle states.
+   */
+  private async changeFreezeStatus(
+    managerId: string,
+    customerId: string,
+    body: unknown,
+    action: "freeze" | "unfreeze",
+    ipAddress?: string,
+  ) {
+    const manager = await this.getActiveManager(managerId);
+    const { customerId: id } = customerIdParamSchema.parse({ customerId });
+    const { reason } = accountActionSchema.parse(body ?? {});
+
+    const customer = await this.customerRepo.findCustomerDetailById(id);
+    if (!customer) {
+      throw new HttpError(404, "Customer not found");
+    }
+
+    this.assertCanAccessCustomer(manager, customer.branchId);
+
+    const isFreeze = action === "freeze";
+    const from = isFreeze ? "Active" : "Frozen";
+    const to = isFreeze ? "Frozen" : "Active";
+
+    if (customer.status === to) {
+      throw new HttpError(409, isFreeze ? "Customer is already frozen" : "Customer is not frozen");
+    }
+    if (customer.status !== from) {
+      throw new HttpError(
+        409,
+        isFreeze
+          ? `Only active customers can be frozen (current status: ${customer.status})`
+          : `Only frozen customers can be unfrozen (current status: ${customer.status})`,
+      );
+    }
+
+    const account = customer.accounts[0] ?? null;
+
+    const audit = this.buildFreezeAuditEntry(
+      manager.id,
+      customer.branchId,
+      id,
+      isFreeze ? AUDIT_ACTIONS.ACCOUNT_FROZEN : AUDIT_ACTIONS.ACCOUNT_UNFROZEN,
+      { from, to, reason: reason ?? null, accountNumber: account?.accountNumber ?? null },
+      ipAddress,
+    );
+
+    const updated = await this.customerRepo.setCustomerFreezeStatus(id, from, to, audit);
+    if (!updated) {
+      // Lost a race with a concurrent freeze/unfreeze of the same customer.
+      throw new HttpError(409, isFreeze ? "Customer is already frozen" : "Customer is not frozen");
+    }
+
+    const event = {
+      accountId: account?.id ?? "",
+      accountNumber: account?.accountNumber ?? "",
+      customerId: customer.id,
+      customerName: customer.fullName,
+      branchId: customer.branchId,
+      status: updated.status as "Active" | "Frozen",
+      reason: reason ?? null,
+      byManagerId: manager.id,
+      at: new Date().toISOString(),
+    };
+    if (isFreeze) {
+      emitAccountFrozen(event);
+    } else {
+      emitAccountUnfrozen(event);
+    }
+
+    return {
+      customerId: customer.id,
+      status: updated.status,
+      accountNumber: account?.accountNumber ?? null,
+    };
   }
 
   async deleteCustomer(managerId: string, customerId: string, ipAddress?: string) {
@@ -291,6 +386,27 @@ export class CustomerManagementService {
     return {
       actorType: "Manager",
       managerId,
+      branchId,
+      actionType,
+      targetType: "Customer",
+      targetId: customerId,
+      metadata,
+      ipAddress,
+    };
+  }
+
+  private buildFreezeAuditEntry(
+    managerId: string,
+    branchId: string,
+    customerId: string,
+    actionType: string,
+    metadata: Prisma.InputJsonValue,
+    ipAddress?: string,
+  ): AuditEntry {
+    return {
+      actorType: "Manager",
+      managerId,
+      customerId,
       branchId,
       actionType,
       targetType: "Customer",

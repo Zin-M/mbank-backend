@@ -35,6 +35,8 @@ export const monitorPageHtml = /* html */ `<!doctype html>
   #events li.tx { border-left-color: #3b82f6; }
   #events li.rb { border-left-color: #f59e0b; }
   #events li.alert { border-left-color: #ef4444; }
+  #events li.freeze { border-left-color: #0ea5e9; }
+  #events li.unfreeze { border-left-color: #22c55e; }
   #events li .t { color: #64748b; font-size: 11px; }
   pre { background: #0f172a; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; margin: 0; }
   .muted { color: #64748b; }
@@ -110,6 +112,8 @@ export const monitorPageHtml = /* html */ `<!doctype html>
     socket.on("transaction:new", (e) => addEvent("tx", "transaction:new", e));
     socket.on("transaction:rolledback", (e) => addEvent("rb", "transaction:rolledback", e));
     socket.on("alert:new", (e) => addEvent("alert", "alert:new", e));
+    socket.on("account:frozen", (e) => addEvent("freeze", "account:frozen", e));
+    socket.on("account:unfrozen", (e) => addEvent("unfreeze", "account:unfrozen", e));
     socket.on("disconnect", () => setStatus(false, "disconnected"));
     socket.on("connect_error", (err) => { setStatus(false, "error: " + err.message); });
   };

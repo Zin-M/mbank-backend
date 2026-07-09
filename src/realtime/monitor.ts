@@ -64,6 +64,18 @@ export interface AlertEvent {
   at: string;
 }
 
+export interface AccountStatusEvent {
+  accountId: string;
+  accountNumber: string;
+  customerId: string;
+  customerName: string;
+  branchId: string;
+  status: "Active" | "Frozen";
+  reason: string | null;
+  byManagerId: string;
+  at: string;
+}
+
 export function emitTransaction(event: TransactionEvent): void {
   if (!io) return;
   targets(event.branchId).emit("transaction:new", event);
@@ -77,6 +89,18 @@ export function emitRollback(event: RollbackEvent): void {
 export function emitAlert(event: AlertEvent): void {
   if (!io) return;
   targets(event.branchId).emit("alert:new", event);
+}
+
+/** An account was frozen by a manager (all future transactions on it are blocked). */
+export function emitAccountFrozen(event: AccountStatusEvent): void {
+  if (!io) return;
+  targets(event.branchId).emit("account:frozen", event);
+}
+
+/** A previously frozen account was reinstated by a manager. */
+export function emitAccountUnfrozen(event: AccountStatusEvent): void {
+  if (!io) return;
+  targets(event.branchId).emit("account:unfrozen", event);
 }
 
 /** Number of manager sockets currently connected (for the health endpoint). */

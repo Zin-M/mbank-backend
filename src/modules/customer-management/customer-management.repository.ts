@@ -67,6 +67,24 @@ export class CustomerManagementRepository {
     });
   }
 
+  /** Customer detail view — base fields plus the customer's account(s). */
+  async findCustomerDetailById(customerId: string) {
+    return prisma.customer.findUnique({
+      where: { id: customerId },
+      select: {
+        ...this.customerSelect,
+        accounts: {
+          select: {
+            id: true,
+            accountNumber: true,
+            balance: true,
+            updatedAt: true,
+          },
+        },
+      },
+    });
+  }
+
   async findCustomerByEmail(email: string) {
     return prisma.customer.findFirst({
       where: {
@@ -119,6 +137,37 @@ export class CustomerManagementRepository {
       });
       await writeAuditLog(tx, audit);
       return updated;
+    });
+  }
+
+  /**
+   * Flip a customer's freeze status (Active ⇆ Frozen) with a guard on the current
+   * status, so a concurrent freeze/unfreeze cannot double-apply. The audit row
+   * commits atomically. Returns null when the guard matched no rows (already in the
+   * target state, or no longer in the expected `from` state).
+   */
+  async setCustomerFreezeStatus(
+    customerId: string,
+    from: "Active" | "Frozen",
+    to: "Active" | "Frozen",
+    audit: AuditEntry,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const claimed = await tx.customer.updateMany({
+        where: { id: customerId, status: from },
+        data: { status: to },
+      });
+
+      if (claimed.count === 0) {
+        return null;
+      }
+
+      await writeAuditLog(tx, audit);
+
+      return tx.customer.findUniqueOrThrow({
+        where: { id: customerId },
+        select: { id: true, status: true },
+      });
     });
   }
 

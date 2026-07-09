@@ -18,11 +18,15 @@ export class MonitoringRepository {
   }
 
   async accountCounts(branchId: string | null) {
-    const customerFilter = branchId ? { customer: { branchId } } : {};
+    const accountWhere = branchId ? { customer: { branchId } } : {};
+    const frozenWhere: Prisma.CustomerWhereInput = branchId
+      ? { branchId, status: "Frozen" }
+      : { status: "Frozen" };
 
+    // Freeze now lives on the customer, so frozen count = frozen customers (1 account each).
     const [total, frozen] = await prisma.$transaction([
-      prisma.account.count({ where: customerFilter }),
-      prisma.account.count({ where: { ...customerFilter, status: "Frozen" } }),
+      prisma.account.count({ where: accountWhere }),
+      prisma.customer.count({ where: frozenWhere }),
     ]);
 
     return { total, frozen };

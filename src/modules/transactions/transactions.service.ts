@@ -17,7 +17,6 @@ type AccountWithCustomer = {
   id: string;
   accountNumber: string;
   balance: PrismaTypes.Decimal;
-  status: string;
   customer: { status: string; fullName: string; branchId: string };
 };
 
@@ -86,7 +85,7 @@ export class TransactionsService {
       throw new HttpError(400, "Cannot transfer to your own account");
     }
 
-    if (receiverAccount.status !== "Active") {
+    if (receiverAccount.customer.status !== "Active") {
       throw new HttpError(400, "Recipient account cannot receive funds");
     }
 
@@ -113,7 +112,7 @@ export class TransactionsService {
     return {
       accountNumber: account.accountNumber,
       balance: account.balance,
-      status: account.status,
+      status: account.customer.status,
     };
   }
 
@@ -163,12 +162,12 @@ export class TransactionsService {
       throw new HttpError(404, "No account found for this customer");
     }
 
-    if (account.customer.status !== "Active") {
-      throw new HttpError(403, "Your account is not active");
+    if (account.customer.status === "Frozen") {
+      throw new HttpError(403, "Your account is frozen");
     }
 
-    if (account.status !== "Active") {
-      throw new HttpError(403, "Your account is frozen");
+    if (account.customer.status !== "Active") {
+      throw new HttpError(403, "Your account is not active");
     }
 
     return account;

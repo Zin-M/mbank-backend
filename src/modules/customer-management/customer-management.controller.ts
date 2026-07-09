@@ -87,6 +87,34 @@ export class CustomerManagementController {
     }
   };
 
+  freezeAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.freezeAccount(
+        req.manager!.managerId,
+        req.params.customerId as string,
+        req.body,
+        req.ip,
+      );
+      res.json(successResponse(result, "Account frozen successfully"));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  unfreezeAccount = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.unfreezeAccount(
+        req.manager!.managerId,
+        req.params.customerId as string,
+        req.body,
+        req.ip,
+      );
+      res.json(successResponse(result, "Account unfrozen successfully"));
+    } catch (error) {
+      next(error);
+    }
+  };
+
   deleteCustomer = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.deleteCustomer(

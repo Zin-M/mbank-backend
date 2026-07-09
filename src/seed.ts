@@ -24,6 +24,10 @@ async function main() {
     console.log(`ℹ️  Branch already exists: "${branch.name}" (${branch.id})`);
   }
 
+  // ─── 1b. Ensure account tiers exist ────────────────
+
+  await seedTiers();
+
   // ─── 2. Create super admin manager ────────────────
 
   const existing = await prisma.manager.findFirst({
@@ -69,6 +73,54 @@ async function main() {
   console.log("⚠️  Please change the password after first login!");
   await seedSystemSettings(admin.id);
   console.log("\n🌱 Seeding complete.");
+}
+
+/**
+ * Seed the account-tier ladder used by automated tier evaluation. Each tier's
+ * qualifying_* thresholds define what a customer must reach to be auto-upgraded
+ * into it. Ordered entry → premium by qualifying deposit volume.
+ */
+async function seedTiers() {
+  const tiers = [
+    {
+      name: "Standard",
+      maxDailyAmount: 1000,
+      maxDailyCount: 5,
+      requiresStepUpAuth: false,
+      qualifyingDepositVolume: 0,
+      qualifyingAccountDays: 0,
+      qualifyingTxCount: 0,
+    },
+    {
+      name: "Gold",
+      maxDailyAmount: 10000,
+      maxDailyCount: 20,
+      requiresStepUpAuth: false,
+      qualifyingDepositVolume: 5000,
+      qualifyingAccountDays: 30,
+      qualifyingTxCount: 10,
+    },
+    {
+      name: "Platinum",
+      maxDailyAmount: 100000,
+      maxDailyCount: 100,
+      requiresStepUpAuth: true,
+      qualifyingDepositVolume: 50000,
+      qualifyingAccountDays: 90,
+      qualifyingTxCount: 50,
+    },
+  ];
+
+  for (const tier of tiers) {
+    const existing = await prisma.accountTier.findFirst({ where: { name: tier.name } });
+    if (existing) {
+      await prisma.accountTier.update({ where: { id: existing.id }, data: tier });
+    } else {
+      await prisma.accountTier.create({ data: tier });
+    }
+  }
+
+  console.log(`✅ Account tiers ready: ${tiers.map((t) => t.name).join(", ")}`);
 }
 
 async function seedSystemSettings(managerId: string) {

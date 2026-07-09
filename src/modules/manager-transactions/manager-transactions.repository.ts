@@ -14,7 +14,6 @@ export class ManagerTransactionsRepository {
       select: {
         id: true,
         accountNumber: true,
-        status: true,
         customer: {
           select: { id: true, fullName: true, branchId: true },
         },

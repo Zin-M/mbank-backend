@@ -17,6 +17,7 @@ enum CustomerStatus {
   Pending_Approval
   Active
   Rejected
+  Frozen
 }
 
 // ─── Branch ──────────────────────────────────────────
@@ -122,18 +123,12 @@ model Customer {
 
 // ─── Account ─────────────────────────────────────────
 
-enum AccountStatus {
-  Active
-  Frozen
-}
-
 model Account {
-  id            String        @id @default(uuid()) @map("account_id")
-  customerId    String        @map("customer_id")
-  accountNumber String        @unique @map("account_number")
-  balance       Decimal       @default(0) @db.Decimal(18, 2)
-  status        AccountStatus @default(Active)
-  updatedAt     DateTime      @updatedAt @map("updated_at")
+  id            String   @id @default(uuid()) @map("account_id")
+  customerId    String   @map("customer_id")
+  accountNumber String   @unique @map("account_number")
+  balance       Decimal  @default(0) @db.Decimal(18, 2)
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   // Relations
   customer     Customer      @relation(fields: [customerId], references: [id])

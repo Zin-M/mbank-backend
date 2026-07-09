@@ -32,6 +32,19 @@ const config = {
 
   // Monitoring — transactions at or above this amount raise a high-value alert
   HIGH_VALUE_ALERT_THRESHOLD: parseInt(process.env.HIGH_VALUE_ALERT_THRESHOLD || "10000", 10),
+
+  // Redis (BullMQ background jobs)
+  REDIS_HOST: process.env.REDIS_HOST ?? "127.0.0.1",
+  REDIS_PORT: parseInt(process.env.REDIS_PORT || "6379", 10),
+  REDIS_PASSWORD: process.env.REDIS_PASSWORD || undefined,
+
+  // Automated tier evaluation — cron pattern (default: daily at 02:00 off-peak)
+  TIER_EVALUATION_CRON: process.env.TIER_EVALUATION_CRON ?? "0 2 * * *",
+  TIER_EVALUATION_TIMEZONE: process.env.TIER_EVALUATION_TIMEZONE ?? "UTC",
+
+  // Bull-Board dashboard (HTTP Basic Auth) — CHANGE THESE IN PRODUCTION
+  BULL_BOARD_USER: process.env.BULL_BOARD_USER ?? "admin",
+  BULL_BOARD_PASS: process.env.BULL_BOARD_PASS ?? "admin",
 };
 
 export default config;

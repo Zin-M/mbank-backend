@@ -40,6 +40,14 @@ router.use(authenticateManager, authorizeRoles("Admin", "Branch_Manager"));
  *         status:
  *           type: string
  *           enum: [Unverified, Pending_Approval, Active, Rejected]
+ *     AccountActionInput:
+ *       type: object
+ *       properties:
+ *         reason:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 500
+ *           description: Optional note recorded in the audit log and broadcast to the dashboard.
  */
 
 /**
@@ -97,6 +105,7 @@ router.get("/", controller.listCustomers);
  *     tags:
  *       - Customer Management
  *     summary: Get a customer account
+ *     description: Returns the customer's profile (status includes Frozen), branch, tier, and their account (number, balance).
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -108,7 +117,7 @@ router.get("/", controller.listCustomers);
  *           format: uuid
  *     responses:
  *       200:
- *         description: Customer account
+ *         description: Customer detail including account info
  *       401:
  *         description: Unauthorized
  *       403:
@@ -248,6 +257,88 @@ router.patch("/:customerId/approve", controller.approveCustomer);
  *         description: Customer not found
  */
 router.patch("/:customerId/reject", controller.rejectCustomer);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}/freeze:
+ *   post:
+ *     tags:
+ *       - Customer Management
+ *     summary: Freeze a customer's account
+ *     description: >
+ *       Sets the customer's status to Frozen. A frozen customer is blocked from all
+ *       deposits, withdrawals, and transfers (both sending and receiving) until
+ *       unfrozen. Only Active customers can be frozen. Emits an `account:frozen`
+ *       Socket.IO event to the monitoring dashboard and records an immutable
+ *       audit-log entry.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AccountActionInput'
+ *     responses:
+ *       200:
+ *         description: Account frozen successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer or account not found
+ *       409:
+ *         description: Account is already frozen
+ */
+router.post("/:customerId/freeze", controller.freezeAccount);
+
+/**
+ * @openapi
+ * /api/manager/customers/{customerId}/unfreeze:
+ *   post:
+ *     tags:
+ *       - Customer Management
+ *     summary: Unfreeze a customer's account
+ *     description: >
+ *       Restores the customer's status to Active so they can transact again. Only
+ *       Frozen customers can be unfrozen. Emits an `account:unfrozen` Socket.IO
+ *       event to the monitoring dashboard and records an immutable audit-log entry.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AccountActionInput'
+ *     responses:
+ *       200:
+ *         description: Account unfrozen successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer or account not found
+ *       409:
+ *         description: Account is not frozen
+ */
+router.post("/:customerId/unfreeze", controller.unfreezeAccount);
 
 /**
  * @openapi

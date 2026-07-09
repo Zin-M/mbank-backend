@@ -47,8 +47,11 @@ export class AuthService {
       });
     }
 
-    // Find or create default tier
-    let tier = await prisma.accountTier.findFirst();
+    // New customers start on the entry tier (lowest qualifying thresholds).
+    // Automated tier evaluation promotes them from here.
+    let tier = await prisma.accountTier.findFirst({
+      orderBy: [{ qualifyingDepositVolume: "asc" }, { maxDailyAmount: "asc" }],
+    });
     if (!tier) {
       tier = await prisma.accountTier.create({
         data: { name: "Basic", maxDailyAmount: 1000, maxDailyCount: 5 }
