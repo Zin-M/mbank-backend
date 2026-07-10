@@ -19,6 +19,7 @@ import { sendOtpEmail } from "../../utils/email.js";
 import config from "../../config/index.js";
 import prisma from "../../prisma/client.js";
 import { HttpError } from "../../utils/http-error.js";
+import { emitCustomerRegistered } from "../../realtime/monitor.js";
 
 export class AuthService {
   private customerRepo: CustomerRepository;
@@ -115,6 +116,16 @@ export class AuthService {
 
     await this.otpRepo.markAsUsed(latestOtp.id);
     await this.customerRepo.updateStatus(customer.id, "Pending_Approval");
+
+    // Notify branch staff + admins that a verified customer is awaiting approval.
+    emitCustomerRegistered({
+      customerId: customer.id,
+      customerName: customer.fullName,
+      email: customer.email,
+      branchId: customer.branchId,
+      status: "Pending_Approval",
+      at: new Date().toISOString(),
+    });
 
     return { message: "Email verified successfully. Your account is pending approval." };
   }

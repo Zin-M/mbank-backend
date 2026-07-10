@@ -10,6 +10,8 @@ import jobsRoutes from "./modules/jobs/jobs.routes.js";
 import managerAuthRoutes from "./modules/manager-auth/manager-auth.routes.js";
 import managerTransactionsRoutes from "./modules/manager-transactions/manager-transactions.routes.js";
 import monitoringRoutes from "./modules/monitoring/monitoring.routes.js";
+import reportsCustomerRoutes from "./modules/reports/reports.customer.routes.js";
+import reportsManagerRoutes from "./modules/reports/reports.manager.routes.js";
 import supportRoutes from "./modules/support/support.routes.js";
 import supportManagerRoutes from "./modules/support/support.manager.routes.js";
 import systemSettingsRoutes from "./modules/system-settings/system-settings.routes.js";
@@ -42,8 +44,10 @@ app.use("/api/manager/audit-logs", auditRoutes);
 app.use("/api/manager/alerts", alertRoutes);
 app.use("/api/manager/jobs", jobsRoutes);
 app.use("/api/manager/support", supportManagerRoutes);
+app.use("/api/manager/reports", reportsManagerRoutes);
 app.use("/api/transactions", transactionsRoutes);
 app.use("/api/support", supportRoutes);
+app.use("/api/reports", reportsCustomerRoutes);
 
 // --------------- Background Job Dashboard --------
 // Bull-Board UI (HTTP Basic Auth). Track queues at /admin/queues.

@@ -121,6 +121,23 @@ export function emitAccountUnfrozen(event: AccountStatusEvent): void {
   targets(event.branchId).emit("account:unfrozen", event);
 }
 
+// ─── Customer lifecycle ──────────────────────────────
+
+export interface CustomerRegisteredEvent {
+  customerId: string;
+  customerName: string;
+  email: string;
+  branchId: string;
+  status: string;
+  at: string;
+}
+
+/** A new customer signed up → notify branch staff + admins. */
+export function emitCustomerRegistered(event: CustomerRegisteredEvent): void {
+  if (!io) return;
+  targets(event.branchId).emit("customer:registered", event);
+}
+
 // ─── Support tickets ─────────────────────────────────
 
 export interface SupportTicketEvent {
