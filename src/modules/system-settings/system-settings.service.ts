@@ -1,6 +1,7 @@
 import { SystemSettingsRepository } from "./system-settings.repository.js";
 import { updateSystemSettingsSchema } from "./system-settings.schema.js";
 import type { UpdateSystemSettingsInput } from "./system-settings.schema.js";
+import { invalidateSystemFlagsCache } from "./system-settings.cache.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
 export class SystemSettingsService {
@@ -20,6 +21,7 @@ export class SystemSettingsService {
     const updateData = this.buildUpdateData(validated, managerId);
 
     const settings = await this.settingsRepo.updateSettings(updateData);
+    invalidateSystemFlagsCache();
     return this.toResponse(settings);
   }
 

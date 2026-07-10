@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { TransactionsController } from "./transactions.controller.js";
 import { authenticate } from "../../middlewares/auth.js";
+import { blockDuringMaintenance } from "../../middlewares/maintenance.js";
 
 const router = Router();
 const controller = new TransactionsController();
@@ -94,7 +95,7 @@ router.get("/account", controller.getMyAccount);
  *       404:
  *         description: No account found for this customer
  */
-router.post("/deposit", controller.deposit);
+router.post("/deposit", blockDuringMaintenance, controller.deposit);
 
 /**
  * @openapi
@@ -131,7 +132,7 @@ router.post("/deposit", controller.deposit);
  *       404:
  *         description: No account found for this customer
  */
-router.post("/withdraw", controller.withdraw);
+router.post("/withdraw", blockDuringMaintenance, controller.withdraw);
 
 /**
  * @openapi
@@ -168,7 +169,7 @@ router.post("/withdraw", controller.withdraw);
  *       404:
  *         description: Recipient account not found
  */
-router.post("/transfer", controller.transfer);
+router.post("/transfer", blockDuringMaintenance, controller.transfer);
 
 /**
  * @openapi

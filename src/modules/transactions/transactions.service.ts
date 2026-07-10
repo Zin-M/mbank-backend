@@ -10,7 +10,9 @@ import {
 import { HttpError } from "../../utils/http-error.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { Prisma as PrismaTypes } from "../../generated/prisma/client.js";
-import { emitTransaction, emitAlert } from "../../realtime/monitor.js";
+import { emitTransaction } from "../../realtime/monitor.js";
+import { AlertService } from "../alerts/alert.service.js";
+import { getSystemFlags } from "../system-settings/system-settings.cache.js";
 import config from "../../config/index.js";
 
 type AccountWithCustomer = {
@@ -22,9 +24,11 @@ type AccountWithCustomer = {
 
 export class TransactionsService {
   private repo: TransactionsRepository;
+  private alertService: AlertService;
 
   constructor() {
     this.repo = new TransactionsRepository();
+    this.alertService = new AlertService();
   }
 
   async deposit(customerId: string, body: unknown, idempotencyKeyHeader: unknown) {
@@ -39,9 +43,10 @@ export class TransactionsService {
     }
 
     const amount = this.toDecimal(validated.amount);
+    await this.assertWithinPerTxnCap(amount);
     const result = await this.repo.deposit(account.id, amount, idempotencyKey);
 
-    this.broadcast(account, result.transaction);
+    await this.broadcast(customerId, account, result.transaction);
 
     return { transaction: result.transaction, balance: result.account.balance, replayed: false };
   }
@@ -58,6 +63,7 @@ export class TransactionsService {
     }
 
     const amount = this.toDecimal(validated.amount);
+    await this.assertWithinPerTxnCap(amount);
     await this.assertWithinDailyLimit(account.id, amount);
 
     const result = await this.repo.withdraw(account.id, amount, idempotencyKey);
@@ -65,7 +71,7 @@ export class TransactionsService {
       throw new HttpError(400, "Insufficient funds");
     }
 
-    this.broadcast(account, result.transaction);
+    await this.broadcast(customerId, account, result.transaction);
 
     return { transaction: result.transaction, balance: result.account.balance, replayed: false };
   }
@@ -95,6 +101,7 @@ export class TransactionsService {
     }
 
     const amount = this.toDecimal(validated.amount);
+    await this.assertWithinPerTxnCap(amount);
     await this.assertWithinDailyLimit(senderAccount.id, amount);
 
     const result = await this.repo.transfer(senderAccount.id, receiverAccount.id, amount, idempotencyKey);
@@ -102,7 +109,7 @@ export class TransactionsService {
       throw new HttpError(400, "Insufficient funds");
     }
 
-    this.broadcast(senderAccount, result.transaction);
+    await this.broadcast(customerId, senderAccount, result.transaction);
 
     return { transaction: result.transaction, balance: result.senderAccount.balance, replayed: false };
   }
@@ -173,23 +180,40 @@ export class TransactionsService {
     return account;
   }
 
+  /** Reject a single transaction exceeding the global per-transaction cap (0 = no cap). */
+  private async assertWithinPerTxnCap(amount: PrismaTypes.Decimal) {
+    const flags = await getSystemFlags();
+    const cap = flags.maxAmountPerTransaction;
+    if (cap.greaterThan(0) && amount.greaterThan(cap)) {
+      throw new HttpError(400, `Amount exceeds the maximum allowed per transaction (${cap.toString()})`);
+    }
+  }
+
   private async assertWithinDailyLimit(accountId: string, amount: PrismaTypes.Decimal) {
     const tier = await this.repo.getTierLimits(accountId);
     if (!tier) {
       return;
     }
 
+    // A tier limit of 0 falls back to the global default; if both are 0, the
+    // respective limit is treated as unlimited.
+    const flags = await getSystemFlags();
+    const maxCount = tier.maxDailyCount > 0 ? tier.maxDailyCount : flags.defaultDailyCountLimit;
+    const maxAmount = tier.maxDailyAmount.greaterThan(0)
+      ? tier.maxDailyAmount
+      : flags.defaultDailyAmountLimit;
+
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
     const stats = await this.repo.getDailyOutboundStats(accountId, startOfToday);
 
-    if (stats.count + 1 > tier.maxDailyCount) {
-      throw new HttpError(403, "Daily transaction count limit exceeded for your account tier");
+    if (maxCount > 0 && stats.count + 1 > maxCount) {
+      throw new HttpError(403, "Daily transaction count limit exceeded");
     }
 
-    if (stats.totalAmount.plus(amount).greaterThan(tier.maxDailyAmount)) {
-      throw new HttpError(403, "Daily transaction amount limit exceeded for your account tier");
+    if (maxAmount.greaterThan(0) && stats.totalAmount.plus(amount).greaterThan(maxAmount)) {
+      throw new HttpError(403, "Daily transaction amount limit exceeded");
     }
   }
 
@@ -197,35 +221,37 @@ export class TransactionsService {
     return new Prisma.Decimal(amount.toFixed(2));
   }
 
-  /** Push a live transaction event (and a high-value alert when warranted) to the monitoring hub. */
-  private broadcast(
+  /**
+   * Push a live transaction event to the monitoring hub, and — for high-value
+   * transactions — persist a security alert (which also emits `alert:new`).
+   */
+  private async broadcast(
+    customerId: string,
     account: AccountWithCustomer,
     transaction: { id: string; type: string; amount: PrismaTypes.Decimal; status: string; createdAt: Date },
   ) {
-    const base = {
-      accountNumber: account.accountNumber,
-      customerName: account.customer.fullName,
-      branchId: account.customer.branchId,
-    };
-
     emitTransaction({
       id: transaction.id,
       type: transaction.type,
       amount: transaction.amount.toString(),
       status: transaction.status,
       createdAt: transaction.createdAt.toISOString(),
-      ...base,
+      accountNumber: account.accountNumber,
+      customerName: account.customer.fullName,
+      branchId: account.customer.branchId,
     });
 
     if (transaction.amount.greaterThanOrEqualTo(config.HIGH_VALUE_ALERT_THRESHOLD)) {
-      emitAlert({
+      await this.alertService.raiseHighValueAlert({
         transactionId: transaction.id,
-        type: transaction.type,
+        customerId,
+        branchId: account.customer.branchId,
+        transactionType: transaction.type,
         amount: transaction.amount.toString(),
+        accountNumber: account.accountNumber,
+        customerName: account.customer.fullName,
+        severity: "High",
         reason: `High-value ${transaction.type} of ${transaction.amount.toString()} (threshold ${config.HIGH_VALUE_ALERT_THRESHOLD})`,
-        severity: "high",
-        at: new Date().toISOString(),
-        ...base,
       });
     }
   }

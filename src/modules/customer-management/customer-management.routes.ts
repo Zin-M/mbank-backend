@@ -342,6 +342,55 @@ router.post("/:customerId/unfreeze", controller.unfreezeAccount);
 
 /**
  * @openapi
+ * /api/manager/customers/{customerId}/tier:
+ *   patch:
+ *     tags:
+ *       - Customer Management
+ *     summary: Manually override a customer's account tier
+ *     description: >
+ *       Sets the customer's tier directly, bypassing the automated tier-evaluation
+ *       thresholds (upgrade or downgrade). The change is recorded in the immutable
+ *       audit log as a manual override, including the acting manager and reason.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: customerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - tierId
+ *             properties:
+ *               tierId:
+ *                 type: string
+ *                 format: uuid
+ *               reason:
+ *                 type: string
+ *                 maxLength: 500
+ *     responses:
+ *       200:
+ *         description: Customer tier overridden successfully
+ *       400:
+ *         description: Validation failed or customer already on this tier
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ *       404:
+ *         description: Customer or tier not found
+ */
+router.patch("/:customerId/tier", controller.overrideTier);
+
+/**
+ * @openapi
  * /api/manager/customers/{customerId}:
  *   delete:
  *     tags:

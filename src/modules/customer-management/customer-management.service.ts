@@ -6,6 +6,7 @@ import {
   updateCustomerSchema,
   updateCustomerStatusSchema,
   accountActionSchema,
+  overrideTierSchema,
 } from "./customer-management.schema.js";
 import type {
   UpdateCustomerInput,
@@ -168,6 +169,7 @@ export class CustomerManagementService {
     }
 
     this.assertCanAccessCustomer(manager, customer.branchId);
+    this.assertValidKycTransition(customer.status, validated.status);
 
     const updateData = this.buildStatusUpdateData(validated.status, manager.id);
 
@@ -305,6 +307,44 @@ export class CustomerManagementService {
     return this.customerRepo.deleteCustomer(validated.customerId, audit);
   }
 
+  /**
+   * Manually set a customer's tier, bypassing the automated tier-evaluation
+   * thresholds. Records an immutable audit entry marked as a manual override
+   * (with the manager's reason), distinguishing it from SYSTEM auto-upgrades.
+   */
+  async overrideTier(managerId: string, customerId: string, body: unknown, ipAddress?: string) {
+    const manager = await this.getActiveManager(managerId);
+    const param = customerIdParamSchema.parse({ customerId });
+    const validated = overrideTierSchema.parse(body);
+
+    const customer = await this.customerRepo.findCustomerById(param.customerId);
+    if (!customer) {
+      throw new HttpError(404, "Customer not found");
+    }
+
+    this.assertCanAccessCustomer(manager, customer.branchId);
+
+    const tierExists = await this.customerRepo.tierExists(validated.tierId);
+    if (!tierExists) {
+      throw new HttpError(404, "Account tier not found");
+    }
+
+    if (customer.tierId === validated.tierId) {
+      throw new HttpError(400, "Customer is already on this tier");
+    }
+
+    const audit = this.buildAuditEntry(
+      manager.id,
+      customer.branchId,
+      param.customerId,
+      AUDIT_ACTIONS.CUSTOMER_TIER_CHANGED,
+      { from: customer.tierId, to: validated.tierId, reason: validated.reason ?? null, manual: true },
+      ipAddress,
+    );
+
+    return this.customerRepo.updateCustomer(param.customerId, { tierId: validated.tierId }, audit);
+  }
+
   private async getActiveManager(managerId: string) {
     const manager = await this.customerRepo.findManagerById(managerId);
     if (!manager) {
@@ -373,6 +413,34 @@ export class CustomerManagementService {
     if (status === "Active") return AUDIT_ACTIONS.CUSTOMER_APPROVED;
     if (status === "Rejected") return AUDIT_ACTIONS.CUSTOMER_REJECTED;
     return AUDIT_ACTIONS.CUSTOMER_STATUS_CHANGED;
+  }
+
+  /**
+   * Enforce the KYC state machine for manager-driven status changes. Critically,
+   * a customer can only be Approved (Active) from Pending_Approval — a state only
+   * reachable after successful OTP email verification — so approval can never
+   * bypass the two-step KYC/AML verification. Freeze/unfreeze (Active⇆Frozen) have
+   * their own dedicated endpoints and are not routed through here.
+   */
+  private assertValidKycTransition(from: CustomerStatus, to: CustomerStatus) {
+    const allowed: Record<CustomerStatus, CustomerStatus[]> = {
+      Unverified: ["Rejected"],
+      Pending_Approval: ["Active", "Rejected"],
+      Active: [],
+      Rejected: [],
+      Frozen: [],
+    };
+
+    if (from === to) {
+      throw new HttpError(409, `Customer is already ${to}`);
+    }
+
+    if (!allowed[from].includes(to)) {
+      if (to === "Active" && from === "Unverified") {
+        throw new HttpError(409, "Customer must complete email (OTP) verification before approval");
+      }
+      throw new HttpError(409, `Cannot change customer status from ${from} to ${to}`);
+    }
   }
 
   private buildAuditEntry(

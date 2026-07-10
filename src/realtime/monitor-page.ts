@@ -37,6 +37,7 @@ export const monitorPageHtml = /* html */ `<!doctype html>
   #events li.alert { border-left-color: #ef4444; }
   #events li.freeze { border-left-color: #0ea5e9; }
   #events li.unfreeze { border-left-color: #22c55e; }
+  #events li.support { border-left-color: #a855f7; }
   #events li .t { color: #64748b; font-size: 11px; }
   pre { background: #0f172a; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; margin: 0; }
   .muted { color: #64748b; }
@@ -112,8 +113,11 @@ export const monitorPageHtml = /* html */ `<!doctype html>
     socket.on("transaction:new", (e) => addEvent("tx", "transaction:new", e));
     socket.on("transaction:rolledback", (e) => addEvent("rb", "transaction:rolledback", e));
     socket.on("alert:new", (e) => addEvent("alert", "alert:new", e));
+    socket.on("alert:resolved", (e) => addEvent("alert", "alert:resolved", e));
     socket.on("account:frozen", (e) => addEvent("freeze", "account:frozen", e));
     socket.on("account:unfrozen", (e) => addEvent("unfreeze", "account:unfrozen", e));
+    socket.on("support:ticket:new", (e) => addEvent("support", "support:ticket:new", e));
+    socket.on("support:message:new", (e) => addEvent("support", "support:message:new", e));
     socket.on("disconnect", () => setStatus(false, "disconnected"));
     socket.on("connect_error", (err) => { setStatus(false, "error: " + err.message); });
   };

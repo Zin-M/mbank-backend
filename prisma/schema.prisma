@@ -74,6 +74,9 @@ model Manager {
   branch                Branch          @relation(fields: [branchId], references: [id])
   updatedSystemSettings SystemSetting[]
   auditLogs             AuditLog[]
+  assignedTickets       SupportTicket[]
+  ticketMessages        TicketMessage[]
+  resolvedAlerts        SecurityAlert[]
 
   @@map("managers")
 }
@@ -112,11 +115,14 @@ model Customer {
   createdAt    DateTime       @default(now()) @map("created_at")
 
   // Relations
-  branch    Branch      @relation(fields: [branchId], references: [id])
-  tier      AccountTier @relation(fields: [tierId], references: [id])
-  otps      Otp[]
-  accounts  Account[]
-  auditLogs AuditLog[]
+  branch          Branch          @relation(fields: [branchId], references: [id])
+  tier            AccountTier     @relation(fields: [tierId], references: [id])
+  otps            Otp[]
+  accounts        Account[]
+  auditLogs       AuditLog[]
+  supportTickets  SupportTicket[]
+  ticketMessages  TicketMessage[]
+  securityAlerts  SecurityAlert[]
 
   @@map("customers")
 }
@@ -166,9 +172,10 @@ model Transaction {
   createdAt      DateTime          @default(now()) @map("timestamp")
 
   // Relations
-  account   Account       @relation(fields: [accountId], references: [id])
-  reference Transaction?  @relation("TransactionReference", fields: [referenceId], references: [id])
-  reversals Transaction[] @relation("TransactionReference")
+  account        Account         @relation(fields: [accountId], references: [id])
+  reference      Transaction?    @relation("TransactionReference", fields: [referenceId], references: [id])
+  reversals      Transaction[]   @relation("TransactionReference")
+  securityAlerts SecurityAlert[]
 
   @@unique([accountId, idempotencyKey])
   @@index([accountId, createdAt])
@@ -219,4 +226,107 @@ model AuditLog {
   @@index([branchId, createdAt])
   @@index([targetType, targetId])
   @@map("audit_logs")
+}
+
+// ─── Support Tickets ─────────────────────────────────
+
+enum TicketCategory {
+  General
+  Transaction
+  Account
+  Card
+  Complaint
+  Other
+}
+
+enum TicketStatus {
+  Open
+  In_Progress
+  Resolved
+  Closed
+}
+
+enum TicketSenderType {
+  Customer
+  Manager
+}
+
+model SupportTicket {
+  id         String         @id @default(uuid()) @map("ticket_id")
+  customerId String         @map("customer_id")
+  managerId  String?        @map("manager_id")
+  category   TicketCategory
+  subject    String
+  status     TicketStatus   @default(Open)
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  customer Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  manager  Manager?        @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  messages TicketMessage[]
+
+  @@index([customerId, createdAt])
+  @@index([status])
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id          String           @id @default(uuid()) @map("message_id")
+  ticketId    String           @map("ticket_id")
+  senderType  TicketSenderType @map("sender_type")
+  customerId  String?          @map("customer_id")
+  managerId   String?          @map("manager_id")
+  messageText String           @map("message_text")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  ticket   SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  customer Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  manager  Manager?      @relation(fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+// ─── Security Alerts ─────────────────────────────────
+
+enum AlertType {
+  High_Value_Transaction
+  Suspicious_Activity
+}
+
+enum AlertSeverity {
+  High
+  Critical
+}
+
+enum AlertResolutionStatus {
+  Open
+  Resolved
+  Dismissed
+}
+
+model SecurityAlert {
+  id               String                @id @default(uuid()) @map("alert_id")
+  transactionId    String?               @map("transaction_id")
+  customerId       String?               @map("customer_id")
+  branchId         String?               @map("branch_id")
+  alertType        AlertType             @map("alert_type")
+  severity         AlertSeverity         @default(High)
+  reason           String
+  resolutionStatus AlertResolutionStatus @default(Open) @map("resolution_status")
+  resolvedBy       String?               @map("manager_id")
+  resolutionNote   String?               @map("resolution_note")
+  resolvedAt       DateTime?             @map("resolved_at")
+  createdAt        DateTime              @default(now()) @map("timestamp")
+
+  // Relations
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  resolver    Manager?     @relation(fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@index([branchId, resolutionStatus, createdAt])
+  @@index([resolutionStatus])
+  @@map("security_alerts")
 }

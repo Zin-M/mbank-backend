@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import config from "./config/index.js";
 import { errorHandler } from "./middlewares/error-handler.js";
+import alertRoutes from "./modules/alerts/alert.routes.js";
 import auditRoutes from "./modules/audit/audit.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import customerManagementRoutes from "./modules/customer-management/customer-management.routes.js";
@@ -9,6 +10,8 @@ import jobsRoutes from "./modules/jobs/jobs.routes.js";
 import managerAuthRoutes from "./modules/manager-auth/manager-auth.routes.js";
 import managerTransactionsRoutes from "./modules/manager-transactions/manager-transactions.routes.js";
 import monitoringRoutes from "./modules/monitoring/monitoring.routes.js";
+import supportRoutes from "./modules/support/support.routes.js";
+import supportManagerRoutes from "./modules/support/support.manager.routes.js";
 import systemSettingsRoutes from "./modules/system-settings/system-settings.routes.js";
 import transactionsRoutes from "./modules/transactions/transactions.routes.js";
 import { monitorPageHtml } from "./realtime/monitor-page.js";
@@ -36,8 +39,11 @@ app.use("/api/manager/system-settings", systemSettingsRoutes);
 app.use("/api/manager/transactions", managerTransactionsRoutes);
 app.use("/api/manager/dashboard", monitoringRoutes);
 app.use("/api/manager/audit-logs", auditRoutes);
+app.use("/api/manager/alerts", alertRoutes);
 app.use("/api/manager/jobs", jobsRoutes);
+app.use("/api/manager/support", supportManagerRoutes);
 app.use("/api/transactions", transactionsRoutes);
+app.use("/api/support", supportRoutes);
 
 // --------------- Background Job Dashboard --------
 // Bull-Board UI (HTTP Basic Auth). Track queues at /admin/queues.

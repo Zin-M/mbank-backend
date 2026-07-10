@@ -131,7 +131,9 @@ async function seedSystemSettings(managerId: string) {
       maintenanceMode: false,
       defaultDailyCountLimit: 5,
       defaultDailyAmountLimit: 1000,
-      maxAmountPerTransaction: 1000,
+      // 0 = no global per-transaction cap by default (per-tier daily limits still apply);
+      // an admin can set a real ceiling via PATCH /api/manager/system-settings.
+      maxAmountPerTransaction: 0,
       workingHoursStart: new Date("1970-01-01T09:00:00.000Z"),
       workingHoursEnd: new Date("1970-01-01T17:00:00.000Z"),
       noticeAnnouncement: null,

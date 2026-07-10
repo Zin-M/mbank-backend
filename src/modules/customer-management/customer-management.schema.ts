@@ -63,8 +63,14 @@ export const accountActionSchema = z.object({
   reason: z.string().trim().min(1).max(500).optional(),
 });
 
+export const overrideTierSchema = z.object({
+  tierId: z.string().uuid({ message: "A valid tier ID is required" }),
+  reason: z.string().trim().min(1).max(500).optional(),
+});
+
 export type CustomerIdParamInput = z.infer<typeof customerIdParamSchema>;
 export type ListCustomersQueryInput = z.infer<typeof listCustomersQuerySchema>;
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
 export type UpdateCustomerStatusInput = z.infer<typeof updateCustomerStatusSchema>;
 export type AccountActionInput = z.infer<typeof accountActionSchema>;
+export type OverrideTierInput = z.infer<typeof overrideTierSchema>;

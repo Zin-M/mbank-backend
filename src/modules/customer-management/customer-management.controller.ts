@@ -115,6 +115,20 @@ export class CustomerManagementController {
     }
   };
 
+  overrideTier = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.overrideTier(
+        req.manager!.managerId,
+        req.params.customerId as string,
+        req.body,
+        req.ip,
+      );
+      res.json(successResponse(result, "Customer tier overridden successfully"));
+    } catch (error) {
+      next(error);
+    }
+  };
+
   deleteCustomer = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.deleteCustomer(
