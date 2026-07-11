@@ -77,6 +77,7 @@ model Manager {
   assignedTickets       SupportTicket[]
   ticketMessages        TicketMessage[]
   resolvedAlerts        SecurityAlert[]
+  notifications         Notification[]
 
   @@map("managers")
 }
@@ -89,6 +90,7 @@ model SystemSetting {
   defaultDailyCountLimit     Int      @default(5) @map("default_daily_count_limit")
   defaultDailyAmountLimit    Decimal  @default(1000) @map("default_daily_amount_limit")
   maxAmountPerTransaction    Decimal  @default(1000) @map("max_amount_per_transaction")
+  highValueAlertThreshold    Decimal  @default(10000) @map("high_value_alert_threshold")
   workingHoursStart          DateTime @default(dbgenerated("'09:00:00'::time")) @map("working_hours_start") @db.Time(0)
   workingHoursEnd            DateTime @default(dbgenerated("'17:00:00'::time")) @map("working_hours_end") @db.Time(0)
   noticeAnnouncement         String?  @map("notice_announcement")
@@ -123,6 +125,7 @@ model Customer {
   supportTickets  SupportTicket[]
   ticketMessages  TicketMessage[]
   securityAlerts  SecurityAlert[]
+  notifications   Notification[]
 
   @@map("customers")
 }
@@ -329,4 +332,34 @@ model SecurityAlert {
   @@index([branchId, resolutionStatus, createdAt])
   @@index([resolutionStatus])
   @@map("security_alerts")
+}
+
+// ─── Notifications ───────────────────────────────────
+
+enum NotificationRecipientType {
+  Manager
+  Customer
+}
+
+model Notification {
+  id            String                    @id @default(uuid()) @map("notification_id")
+  recipientType NotificationRecipientType @map("recipient_type")
+  managerId     String?                   @map("manager_id")
+  customerId    String?                   @map("customer_id")
+  branchId      String?                   @map("branch_id")
+  eventType     String                    @map("event_type")
+  title         String
+  body          String?
+  metadata      Json?
+  isRead        Boolean                   @default(false) @map("is_read")
+  readAt        DateTime?                 @map("read_at")
+  createdAt     DateTime                  @default(now()) @map("created_at")
+
+  // Relations
+  manager  Manager?  @relation(fields: [managerId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([managerId, isRead, createdAt])
+  @@index([customerId, isRead, createdAt])
+  @@map("notifications")
 }

@@ -21,6 +21,7 @@ export const updateSystemSettingsSchema = z
       .optional(),
     defaultDailyAmountLimit: decimalInputSchema.optional(),
     maxAmountPerTransaction: decimalInputSchema.optional(),
+    highValueAlertThreshold: decimalInputSchema.optional(),
     workingHoursStart: timeSchema.optional(),
     workingHoursEnd: timeSchema.optional(),
     noticeAnnouncement: z.string().trim().nullable().optional(),

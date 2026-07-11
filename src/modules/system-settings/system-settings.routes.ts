@@ -23,6 +23,10 @@ const controller = new SystemSettingsController();
  *         maxAmountPerTransaction:
  *           type: number
  *           minimum: 0
+ *         highValueAlertThreshold:
+ *           type: number
+ *           minimum: 0
+ *           description: Transactions at or above this amount raise a High_Value_Transaction security alert.
  *         workingHoursStart:
  *           type: string
  *           example: "09:00"

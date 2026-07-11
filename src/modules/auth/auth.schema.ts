@@ -10,6 +10,7 @@ export const registerSchema = z.object({
   fullName: z.string().min(2, { message: "Full name must be at least 2 characters" }),
   email: emailSchema,
   password: z.string().min(8, { message: "Password must be at least 8 characters" }),
+  branchId: z.string().uuid({ message: "Please select a valid branch" }),
 });
 
 export const loginSchema = z.object({

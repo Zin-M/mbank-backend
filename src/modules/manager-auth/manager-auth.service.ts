@@ -141,8 +141,14 @@ export class ManagerAuthService {
     if (validated.branchId) {
       where.branchId = validated.branchId;
     }
-    if (validated.isActive !== undefined) {
-      where.isActive = validated.isActive;
+    if (validated.status) {
+      where.isActive = validated.status === "Active";
+    }
+    if (validated.fullName) {
+      where.fullName = { contains: validated.fullName, mode: "insensitive" };
+    }
+    if (validated.email) {
+      where.email = { contains: validated.email, mode: "insensitive" };
     }
     if (validated.search) {
       where.OR = [

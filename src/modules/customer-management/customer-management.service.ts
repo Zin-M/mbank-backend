@@ -34,6 +34,28 @@ export class CustomerManagementService {
       where.status = validated.status;
     }
 
+    if (validated.tierId) {
+      where.tierId = validated.tierId;
+    }
+
+    if (validated.fullName) {
+      where.fullName = { contains: validated.fullName, mode: "insensitive" };
+    }
+
+    if (validated.email) {
+      where.email = { contains: validated.email, mode: "insensitive" };
+    }
+
+    if (validated.accountNumber) {
+      where.accounts = {
+        some: { accountNumber: { contains: validated.accountNumber, mode: "insensitive" } },
+      };
+    }
+
+    if (validated.registeredFrom || validated.registeredTo) {
+      where.createdAt = this.buildDateRange(validated.registeredFrom, validated.registeredTo);
+    }
+
     if (validated.search) {
       where.OR = [
         {
@@ -69,8 +91,14 @@ export class CustomerManagementService {
       validated.limit,
     );
 
+    // One account per customer — expose it as a flat `account` object (or null).
+    const data = customers.map(({ accounts, ...rest }) => ({
+      ...rest,
+      account: accounts[0] ?? null,
+    }));
+
     return {
-      data: customers,
+      data,
       total,
       page: validated.page,
       limit: validated.limit,
@@ -295,6 +323,17 @@ export class CustomerManagementService {
 
     this.assertCanAccessCustomer(manager, customer.branchId);
 
+    // Deleting a customer removes their account(s) too. Refuse when there is any
+    // transaction history so the financial/audit trail is never destroyed — a
+    // manager who wants to disable such a customer should freeze them instead.
+    const txCount = await this.customerRepo.countCustomerTransactions(validated.customerId);
+    if (txCount > 0) {
+      throw new HttpError(
+        409,
+        "Cannot delete a customer with transaction history. Freeze the account instead.",
+      );
+    }
+
     const audit = this.buildAuditEntry(
       manager.id,
       customer.branchId,
@@ -343,6 +382,26 @@ export class CustomerManagementService {
     );
 
     return this.customerRepo.updateCustomer(param.customerId, { tierId: validated.tierId }, audit);
+  }
+
+  /**
+   * Build an inclusive createdAt range filter. A date-only `to` value (e.g.
+   * "2026-07-01", no time component) is bumped to the end of that day so the
+   * whole day is included rather than being cut off at midnight.
+   */
+  private buildDateRange(from?: string, to?: string): Prisma.DateTimeFilter {
+    const range: Prisma.DateTimeFilter = {};
+    if (from) {
+      range.gte = new Date(from);
+    }
+    if (to) {
+      const toDate = new Date(to);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+        toDate.setUTCHours(23, 59, 59, 999);
+      }
+      range.lte = toDate;
+    }
+    return range;
   }
 
   private async getActiveManager(managerId: string) {

@@ -10,6 +10,7 @@ export class SystemSettingsRepository {
     defaultDailyCountLimit: true,
     defaultDailyAmountLimit: true,
     maxAmountPerTransaction: true,
+    highValueAlertThreshold: true,
     workingHoursStart: true,
     workingHoursEnd: true,
     noticeAnnouncement: true,

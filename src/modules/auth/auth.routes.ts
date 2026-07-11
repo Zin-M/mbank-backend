@@ -14,6 +14,7 @@ const controller = new AuthController();
  *         - fullName
  *         - email
  *         - password
+ *         - branchId
  *       properties:
  *         fullName:
  *           type: string
@@ -24,6 +25,10 @@ const controller = new AuthController();
  *         password:
  *           type: string
  *           minLength: 8
+ *         branchId:
+ *           type: string
+ *           format: uuid
+ *           description: ID of the branch the customer selected (from GET /api/branches).
  *     LoginInput:
  *       type: object
  *       required:

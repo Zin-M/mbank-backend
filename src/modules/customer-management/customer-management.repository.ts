@@ -27,6 +27,18 @@ export class CustomerManagementRepository {
     },
   } as const;
 
+  // List view adds the customer's account (number + balance) on top of the base
+  // fields, so the customer table can show it without a per-row detail fetch.
+  private readonly listSelect = {
+    ...this.customerSelect,
+    accounts: {
+      select: {
+        accountNumber: true,
+        balance: true,
+      },
+    },
+  } as const;
+
   async findManagerById(managerId: string) {
     return prisma.manager.findUnique({
       where: { id: managerId },
@@ -49,7 +61,7 @@ export class CustomerManagementRepository {
     const [customers, total] = await prisma.$transaction([
       prisma.customer.findMany({
         where,
-        select: this.customerSelect,
+        select: this.listSelect,
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
@@ -171,18 +183,29 @@ export class CustomerManagementRepository {
     });
   }
 
-  async deleteCustomer(customerId: string, audit?: AuditEntry) {
-    if (!audit) {
-      return prisma.customer.delete({
-        where: { id: customerId },
-        select: this.customerSelect,
-      });
-    }
+  /** Number of transactions across all of a customer's accounts. */
+  async countCustomerTransactions(customerId: string) {
+    return prisma.transaction.count({
+      where: { account: { customerId } },
+    });
+  }
 
+  async deleteCustomer(customerId: string, audit?: AuditEntry) {
     return prisma.$transaction(async (tx) => {
+      // The customer's account(s) have no onDelete rule, so the customer delete
+      // would otherwise fail a FK constraint. The caller guarantees the customer
+      // has no transaction history (guarded in the service), so removing the empty
+      // account(s) here destroys no financial records. Remaining relations cascade
+      // (otps, notifications, support tickets) or null-out their customer ref
+      // (audit logs, security alerts, ticket messages).
+      await tx.account.deleteMany({ where: { customerId } });
+
       // targetId is a plain TEXT column (no FK), so the deleted customer's id
       // survives in the audit trail regardless of ordering.
-      await writeAuditLog(tx, audit);
+      if (audit) {
+        await writeAuditLog(tx, audit);
+      }
+
       return tx.customer.delete({
         where: { id: customerId },
         select: this.customerSelect,

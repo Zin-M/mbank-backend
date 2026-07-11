@@ -200,13 +200,25 @@ router.post(
  *           type: string
  *           format: uuid
  *       - in: query
- *         name: isActive
+ *         name: status
  *         schema:
- *           type: boolean
+ *           type: string
+ *           enum: [Active, Inactive]
+ *       - in: query
+ *         name: fullName
+ *         schema:
+ *           type: string
+ *         description: Case-insensitive partial match on full name.
+ *       - in: query
+ *         name: email
+ *         schema:
+ *           type: string
+ *         description: Case-insensitive partial match on email.
  *       - in: query
  *         name: search
  *         schema:
  *           type: string
+ *         description: General case-insensitive match across full name and email.
  *     responses:
  *       200:
  *         description: Manager list

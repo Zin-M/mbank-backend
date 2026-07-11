@@ -13,6 +13,7 @@ export interface SystemFlags {
   maxAmountPerTransaction: Prisma.Decimal;
   defaultDailyAmountLimit: Prisma.Decimal;
   defaultDailyCountLimit: number;
+  highValueAlertThreshold: Prisma.Decimal;
 }
 
 const TTL_MS = 10_000;
@@ -31,6 +32,7 @@ export async function getSystemFlags(): Promise<SystemFlags> {
       maxAmountPerTransaction: true,
       defaultDailyAmountLimit: true,
       defaultDailyCountLimit: true,
+      highValueAlertThreshold: true,
     },
   });
 
@@ -40,6 +42,7 @@ export async function getSystemFlags(): Promise<SystemFlags> {
     maxAmountPerTransaction: s?.maxAmountPerTransaction ?? new Prisma.Decimal(0),
     defaultDailyAmountLimit: s?.defaultDailyAmountLimit ?? new Prisma.Decimal(0),
     defaultDailyCountLimit: s?.defaultDailyCountLimit ?? 0,
+    highValueAlertThreshold: s?.highValueAlertThreshold ?? new Prisma.Decimal(10000),
   };
 
   cache = { value, expires: Date.now() + TTL_MS };

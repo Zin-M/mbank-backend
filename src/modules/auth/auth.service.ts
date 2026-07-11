@@ -40,12 +40,13 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(validated.password, 12);
 
-    // Find or create default branch
-    let branch = await prisma.branch.findFirst();
+    // The customer chooses their branch at registration (see GET /api/branches).
+    const branch = await prisma.branch.findUnique({
+      where: { id: validated.branchId },
+      select: { id: true },
+    });
     if (!branch) {
-      branch = await prisma.branch.create({
-        data: { name: "Main Branch", address: "Headquarters" }
-      });
+      throw new HttpError(404, "Selected branch not found");
     }
 
     // New customers start on the entry tier (lowest qualifying thresholds).

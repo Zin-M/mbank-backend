@@ -46,6 +46,9 @@ export class SystemSettingsService {
     if (data.maxAmountPerTransaction !== undefined) {
       updateData.maxAmountPerTransaction = data.maxAmountPerTransaction;
     }
+    if (data.highValueAlertThreshold !== undefined) {
+      updateData.highValueAlertThreshold = data.highValueAlertThreshold;
+    }
     if (data.workingHoursStart !== undefined) {
       updateData.workingHoursStart = this.timeStringToDate(data.workingHoursStart);
     }
@@ -66,6 +69,7 @@ export class SystemSettingsService {
       defaultDailyCountLimit: settings.defaultDailyCountLimit,
       defaultDailyAmountLimit: settings.defaultDailyAmountLimit,
       maxAmountPerTransaction: settings.maxAmountPerTransaction,
+      highValueAlertThreshold: settings.highValueAlertThreshold,
       workingHoursStart: this.dateToTimeString(settings.workingHoursStart),
       workingHoursEnd: this.dateToTimeString(settings.workingHoursEnd),
       noticeAnnouncement: settings.noticeAnnouncement,

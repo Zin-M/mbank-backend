@@ -78,16 +78,49 @@ router.use(authenticateManager, authorizeRoles("Admin", "Branch_Manager"));
  *         name: status
  *         schema:
  *           type: string
- *           enum: [Unverified, Pending_Approval, Active, Rejected]
+ *           enum: [Unverified, Pending_Approval, Active, Rejected, Frozen]
  *       - in: query
  *         name: branchId
  *         schema:
  *           type: string
  *           format: uuid
  *       - in: query
+ *         name: tierId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: fullName
+ *         schema:
+ *           type: string
+ *         description: Case-insensitive partial match on full name.
+ *       - in: query
+ *         name: email
+ *         schema:
+ *           type: string
+ *         description: Case-insensitive partial match on email.
+ *       - in: query
+ *         name: accountNumber
+ *         schema:
+ *           type: string
+ *         description: Case-insensitive partial match on the customer's account number.
+ *       - in: query
+ *         name: registeredFrom
+ *         schema:
+ *           type: string
+ *           example: "2026-01-01"
+ *         description: Only customers registered on/after this date (inclusive).
+ *       - in: query
+ *         name: registeredTo
+ *         schema:
+ *           type: string
+ *           example: "2026-07-01"
+ *         description: Only customers registered on/before this date (inclusive; a date-only value covers the whole day).
+ *       - in: query
  *         name: search
  *         schema:
  *           type: string
+ *         description: General case-insensitive match across full name and email.
  *     responses:
  *       200:
  *         description: Customer list
@@ -396,6 +429,10 @@ router.patch("/:customerId/tier", controller.overrideTier);
  *     tags:
  *       - Customer Management
  *     summary: Delete a customer account
+ *     description: >
+ *       Permanently deletes a customer and their (empty) account. Only allowed for
+ *       customers with no transaction history — otherwise returns 409 to protect the
+ *       financial/audit trail (freeze the account instead).
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -414,6 +451,8 @@ router.patch("/:customerId/tier", controller.overrideTier);
  *         description: Forbidden
  *       404:
  *         description: Customer not found
+ *       409:
+ *         description: Customer has transaction history and cannot be deleted
  */
 router.delete("/:customerId", controller.deleteCustomer);
 

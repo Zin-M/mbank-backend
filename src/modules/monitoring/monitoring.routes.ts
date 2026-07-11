@@ -1,11 +1,15 @@
 import { Router } from "express";
 import { MonitoringController } from "./monitoring.controller.js";
+import chartsRoutes from "./monitoring.charts.routes.js";
 import { authenticateManager, authorizeRoles } from "../../middlewares/auth.js";
 
 const router = Router();
 const controller = new MonitoringController();
 
 router.use(authenticateManager, authorizeRoles("Admin", "Branch_Manager"));
+
+// Aggregated chart data (see monitoring.charts.routes.ts) — inherits the auth above.
+router.use("/charts", chartsRoutes);
 
 /**
  * @openapi

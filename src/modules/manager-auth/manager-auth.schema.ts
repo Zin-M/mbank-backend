@@ -36,12 +36,13 @@ export const listManagersQuerySchema = z.object({
     })
     .optional(),
   branchId: z.string().uuid({ message: "A valid branch ID is required" }).optional(),
-  isActive: z
-    .union([
-      z.boolean(),
-      z.enum(["true", "false"]).transform((value) => value === "true"),
-    ])
+  status: z
+    .enum(["Active", "Inactive"], {
+      message: "Status must be Active or Inactive",
+    })
     .optional(),
+  fullName: z.string().trim().min(1).optional(),
+  email: z.string().trim().min(1).optional(),
   search: z.string().trim().min(1).optional(),
 });
 

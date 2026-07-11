@@ -13,7 +13,6 @@ import type { Prisma as PrismaTypes } from "../../generated/prisma/client.js";
 import { emitTransaction } from "../../realtime/monitor.js";
 import { AlertService } from "../alerts/alert.service.js";
 import { getSystemFlags } from "../system-settings/system-settings.cache.js";
-import config from "../../config/index.js";
 
 type AccountWithCustomer = {
   id: string;
@@ -241,7 +240,8 @@ export class TransactionsService {
       branchId: account.customer.branchId,
     });
 
-    if (transaction.amount.greaterThanOrEqualTo(config.HIGH_VALUE_ALERT_THRESHOLD)) {
+    const flags = await getSystemFlags();
+    if (transaction.amount.greaterThanOrEqualTo(flags.highValueAlertThreshold)) {
       await this.alertService.raiseHighValueAlert({
         transactionId: transaction.id,
         customerId,
@@ -251,7 +251,7 @@ export class TransactionsService {
         accountNumber: account.accountNumber,
         customerName: account.customer.fullName,
         severity: "High",
-        reason: `High-value ${transaction.type} of ${transaction.amount.toString()} (threshold ${config.HIGH_VALUE_ALERT_THRESHOLD})`,
+        reason: `High-value ${transaction.type} of ${transaction.amount.toString()} (threshold ${flags.highValueAlertThreshold.toString()})`,
       });
     }
   }
