@@ -126,6 +126,7 @@ model Customer {
   ticketMessages  TicketMessage[]
   securityAlerts  SecurityAlert[]
   notifications   Notification[]
+  beneficiaries   Beneficiary[]
 
   @@map("customers")
 }
@@ -140,8 +141,9 @@ model Account {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   // Relations
-  customer     Customer      @relation(fields: [customerId], references: [id])
-  transactions Transaction[]
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  transactions  Transaction[]
+  beneficiaryOf Beneficiary[]
 
   @@map("accounts")
 }
@@ -187,18 +189,43 @@ model Transaction {
 
 // ─── OTP ─────────────────────────────────────────────
 
+enum OtpPurpose {
+  Registration
+  StepUp
+}
+
 model Otp {
-  id         String   @id @default(uuid())
-  customerId String   @map("customer_id")
+  id         String     @id @default(uuid())
+  customerId String     @map("customer_id")
   code       String
-  expiresAt  DateTime @map("expires_at")
-  isUsed     Boolean  @default(false) @map("is_used")
-  createdAt  DateTime @default(now()) @map("created_at")
+  purpose    OtpPurpose @default(Registration)
+  expiresAt  DateTime   @map("expires_at")
+  isUsed     Boolean    @default(false) @map("is_used")
+  createdAt  DateTime   @default(now()) @map("created_at")
 
   // Relations
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@map("otps")
+}
+
+// ─── Beneficiary ─────────────────────────────────────
+
+// A customer's saved transfer recipient (nickname + target account). Cascades
+// away when either the owning customer or the target account is deleted.
+model Beneficiary {
+  id         String   @id @default(uuid()) @map("beneficiary_id")
+  customerId String   @map("customer_id")
+  accountId  String   @map("account_id")
+  nickname   String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  account  Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, accountId])
+  @@map("beneficiaries")
 }
 
 // ─── Audit Log ───────────────────────────────────────

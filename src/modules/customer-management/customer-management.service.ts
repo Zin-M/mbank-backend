@@ -16,6 +16,11 @@ import type { CustomerStatus, Prisma } from "../../generated/prisma/client.js";
 import type { AuditEntry } from "../audit/audit.repository.js";
 import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 import { emitAccountFrozen, emitAccountUnfrozen } from "../../realtime/monitor.js";
+import {
+  sendAccountStatusEmail,
+  sendTierChangeEmail,
+  type AccountStatusEvent,
+} from "../../utils/email.js";
 
 export class CustomerManagementService {
   private customerRepo: CustomerManagementRepository;
@@ -210,7 +215,17 @@ export class CustomerManagementService {
       ipAddress,
     );
 
-    return this.customerRepo.updateCustomer(param.customerId, updateData, audit);
+    const updated = await this.customerRepo.updateCustomer(param.customerId, updateData, audit);
+
+    const event: AccountStatusEvent =
+      validated.status === "Active"
+        ? "approved"
+        : validated.status === "Rejected"
+          ? "rejected"
+          : "status_changed";
+    this.notifyAccountStatus(customer, event, validated.status);
+
+    return updated;
   }
 
   async approveCustomer(managerId: string, customerId: string, ipAddress?: string) {
@@ -305,6 +320,8 @@ export class CustomerManagementService {
       emitAccountUnfrozen(event);
     }
 
+    this.notifyAccountStatus(customer, isFreeze ? "frozen" : "unfrozen", to, reason ?? null);
+
     return {
       customerId: customer.id,
       status: updated.status,
@@ -381,7 +398,22 @@ export class CustomerManagementService {
       ipAddress,
     );
 
-    return this.customerRepo.updateCustomer(param.customerId, { tierId: validated.tierId }, audit);
+    const updated = await this.customerRepo.updateCustomer(
+      param.customerId,
+      { tierId: validated.tierId },
+      audit,
+    );
+
+    // customerSelect includes tier{name}: `customer.tier` is the old tier,
+    // `updated.tier` the new one.
+    void sendTierChangeEmail(customer.email, customer.fullName, {
+      fromTier: customer.tier.name,
+      toTier: updated.tier.name,
+      automated: false,
+      reason: validated.reason ?? null,
+    }).catch((err) => console.error("Failed to send tier change email:", err));
+
+    return updated;
   }
 
   /**
@@ -402,6 +434,20 @@ export class CustomerManagementService {
       range.lte = toDate;
     }
     return range;
+  }
+
+  /** Best-effort account-status email — never blocks or fails the operation. */
+  private notifyAccountStatus(
+    customer: { email: string; fullName: string },
+    event: AccountStatusEvent,
+    newStatus: string,
+    reason?: string | null,
+  ) {
+    void sendAccountStatusEmail(customer.email, customer.fullName, {
+      event,
+      newStatus,
+      reason: reason ?? null,
+    }).catch((err) => console.error("Failed to send account status email:", err));
   }
 
   private async getActiveManager(managerId: string) {

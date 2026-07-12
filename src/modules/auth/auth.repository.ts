@@ -31,9 +31,12 @@ export class OtpRepository {
     return prisma.otp.create({ data });
   }
 
+  // Registration OTPs only — step-up (transaction) OTPs live in
+  // modules/transactions/step-up-auth.service.ts and must never satisfy
+  // account-verification checks (or vice versa).
   async findLatestByCustomerId(customerId: string) {
     return prisma.otp.findFirst({
-      where: { customerId, isUsed: false },
+      where: { customerId, purpose: "Registration", isUsed: false },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -44,7 +47,7 @@ export class OtpRepository {
 
   async invalidateAll(customerId: string) {
     return prisma.otp.updateMany({
-      where: { customerId, isUsed: false },
+      where: { customerId, purpose: "Registration", isUsed: false },
       data: { isUsed: true },
     });
   }

@@ -430,13 +430,139 @@ Params: `days` | `from`/`to` (applies to volume/transactions; `customers` is the
 
 ---
 
-## 8. Error status codes (all APIs)
+## 8. Step-Up Authentication (customer transfers/withdrawals)
+
+Applies to `POST /api/transactions/transfer` and `POST /api/transactions/withdraw`.
+
+When the transaction would exceed the customer's **tier daily limits** (amount or
+count) and the tier has `requiresStepUpAuth: true`, the limit is *soft*: instead
+of a 403 the API answers **`428 Precondition Required`** and emails a 6-digit OTP
+to the customer. Tiers without `requiresStepUpAuth` keep the hard `403`.
+
+Frontend flow:
+
+1. Send the transfer/withdraw as usual.
+2. On **428** → show an OTP prompt ("This exceeds your daily limit — enter the
+   code we emailed you").
+3. Repeat the **exact same request** (same `Idempotency-Key`) with the extra body
+   field `stepUpOtp: "123456"`.
+4. `201` → done. `401` → wrong/expired code (let the user retype; if expired,
+   resend by repeating the request *without* `stepUpOtp` to get a fresh 428+email).
+
+Notes:
+- The OTP is **single-use** — each over-limit transaction needs its own code.
+- Codes expire after the standard OTP window; re-triggering the 428 within 60s
+  reuses the already-sent code (no duplicate emails on double-click).
+- `stepUpOtp` is ignored when the transaction is within limits.
+
+---
+
+## 9. Beneficiary APIs (customer)
+
+Base path: `/api/beneficiaries` — **customer token** required. Saved transfer
+recipients so the transfer form can offer a pick-list. Transfers still go through
+`POST /api/transactions/transfer` with the beneficiary's `accountNumber`.
+
+### Beneficiary object
+```jsonc
+{
+  "id": "uuid",
+  "nickname": "Bestie",
+  "accountNumber": "104346767470",
+  "holderName": "Test target",     // resolved live from the account holder
+  "canReceive": true,              // false → target can't receive transfers right now (grey it out)
+  "createdAt": "ISO-8601"
+}
+```
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/` | — | `{ data: Beneficiary[] }`, newest first, not paginated |
+| POST | `/` | `{ accountNumber, nickname (≤80) }` | `201`; `404` unknown account, `400` own account, `409` already saved |
+| PATCH | `/:beneficiaryId` | `{ nickname }` | Rename only |
+| DELETE | `/:beneficiaryId` | — | `404` if not yours (ownership-scoped) |
+
+---
+
+## 10. Customer settings / limits view
+
+`GET /api/transactions/limits` — **customer token.** Read-only overview for a
+"my account / limits" panel: current tier, whether it needs step-up auth, and the
+effective daily outbound limits with today's used/remaining.
+
+```jsonc
+{
+  "account": { "accountNumber": "106668672401", "balance": "300.00", "status": "Active" },
+  "tier":    { "id": "uuid", "name": "Basic", "requiresStepUpAuth": false },
+  "dailyLimits": {
+    // Limits apply to outbound activity only (withdrawals + outgoing transfers).
+    "amount": { "limit": "1000.00", "used": "200.00", "remaining": "800.00" },
+    "count":  { "limit": 50,        "used": 1,         "remaining": 49 }
+  },
+  "perTransactionCap": null   // global single-txn cap; null = no cap
+}
+```
+
+Notes:
+- A `null` `limit`/`remaining` means **unlimited** for that dimension — render as "No limit".
+- `used`/`remaining` reset daily (local server midnight) and count only completed
+  withdrawals + outgoing transfers; deposits and incoming transfers don't consume the limit.
+- `remaining` never goes negative (clamped at 0).
+- When `tier.requiresStepUpAuth` is true, hitting the limit triggers the §8 step-up
+  OTP flow rather than a hard rejection — useful to hint in the UI.
+
+---
+
+## 11. Public system status / maintenance screen
+
+`GET /api/status` — **public, no auth.** Poll this at app boot and on an interval
+(e.g. every 30–60s) to decide whether to show a maintenance screen or a notice banner.
+Cheap to poll (reads cached flags). No token required — during maintenance customers
+can't log in, so this must work unauthenticated.
+
+```jsonc
+{
+  "success": true,
+  "data": {
+    "maintenanceMode": false,           // true → gate the whole app behind a maintenance screen
+    "notice": null,                     // admin announcement (string) or null — show as a banner
+    "maintenanceMessage": null,         // message for the maintenance screen; null unless in maintenance
+    "serverTime": "2026-07-12T16:30:06.446Z"
+  }
+}
+```
+
+During maintenance:
+
+```jsonc
+{
+  "maintenanceMode": true,
+  "notice": "Scheduled upgrade 2–4 AM. We will be back shortly.",
+  "maintenanceMessage": "Scheduled upgrade 2–4 AM. We will be back shortly.",  // falls back to a default if no notice set
+  "serverTime": "…"
+}
+```
+
+Frontend usage:
+
+- **`maintenanceMode === true`** → render the full maintenance screen using `maintenanceMessage`.
+- **`notice` present (not in maintenance)** → show it as an info banner above the app.
+- Customer-facing transaction endpoints also return **`503`** with the notice while
+  maintenance is on, so treat a `503` on any customer call as "show the maintenance screen"
+  (a fallback in case the poll is stale). Manager endpoints are unaffected — staff can
+  still log in and turn maintenance off.
+- Endpoint fails open: on a backend hiccup it reports `maintenanceMode: false` rather than trapping users.
+
+---
+
+## 12. Error status codes (all APIs)
 
 | Code | Meaning |
 |---|---|
 | 400 | Validation failed (Zod) / malformed JSON |
-| 401 | Missing/invalid/expired token |
+| 401 | Missing/invalid/expired token (or invalid step-up OTP) |
 | 403 | Wrong role, deactivated account, or cross-branch access |
 | 404 | Resource not found (or not owned by you, for notifications) |
 | 409 | Conflict — duplicate name, invalid state transition, delete blocked |
+| 428 | Step-up verification required (see §8) |
 | 500 | Unexpected server error |

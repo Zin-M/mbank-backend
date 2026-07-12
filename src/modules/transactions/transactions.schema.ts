@@ -23,8 +23,16 @@ export const depositSchema = z.object({
   amount: amountSchema,
 });
 
+// 6-digit code returned after a 428 step-up challenge (tier daily limit exceeded).
+const stepUpOtpSchema = z
+  .string()
+  .trim()
+  .length(6, { message: "stepUpOtp must be 6 digits" })
+  .optional();
+
 export const withdrawSchema = z.object({
   amount: amountSchema,
+  stepUpOtp: stepUpOtpSchema,
 });
 
 export const transferSchema = z.object({
@@ -33,6 +41,7 @@ export const transferSchema = z.object({
     .trim()
     .min(1, { message: "Recipient account number is required" }),
   amount: amountSchema,
+  stepUpOtp: stepUpOtpSchema,
 });
 
 export const transactionTypeSchema = z.enum([

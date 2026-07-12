@@ -31,7 +31,14 @@ export class TierEvaluationRepository {
   async listActiveCustomers() {
     return prisma.customer.findMany({
       where: { status: "Active" },
-      select: { id: true, tierId: true, branchId: true, createdAt: true },
+      select: {
+        id: true,
+        tierId: true,
+        branchId: true,
+        createdAt: true,
+        email: true,
+        fullName: true,
+      },
     });
   }
 

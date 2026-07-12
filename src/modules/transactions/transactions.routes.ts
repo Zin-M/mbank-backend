@@ -28,6 +28,11 @@ router.use(authenticate);
  *         amount:
  *           type: number
  *           exclusiveMinimum: 0
+ *         stepUpOtp:
+ *           type: string
+ *           minLength: 6
+ *           maxLength: 6
+ *           description: 6-digit OTP from a prior 428 step-up challenge (tier daily limit exceeded).
  *     TransferInput:
  *       type: object
  *       required:
@@ -39,6 +44,11 @@ router.use(authenticate);
  *         amount:
  *           type: number
  *           exclusiveMinimum: 0
+ *         stepUpOtp:
+ *           type: string
+ *           minLength: 6
+ *           maxLength: 6
+ *           description: 6-digit OTP from a prior 428 step-up challenge (tier daily limit exceeded).
  */
 
 /**
@@ -59,6 +69,31 @@ router.use(authenticate);
  *         description: No account found for this customer
  */
 router.get("/account", controller.getMyAccount);
+
+/**
+ * @openapi
+ * /api/transactions/limits:
+ *   get:
+ *     tags:
+ *       - Transactions
+ *     summary: Get your current tier, daily limits, and today's usage
+ *     description: |
+ *       Read-only settings view for the customer: current account tier, whether it
+ *       requires step-up auth, and the effective daily outbound limits (amount and
+ *       count) with today's used/remaining. A `null` limit/remaining means that
+ *       limit is unlimited. `perTransactionCap` is the global single-transaction cap
+ *       (null if unset). Limits apply to withdrawals + outgoing transfers.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "`{ account, tier, dailyLimits: { amount, count }, perTransactionCap }`"
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: No account found for this customer
+ */
+router.get("/limits", controller.getMySettings);
 
 /**
  * @openapi
@@ -128,9 +163,11 @@ router.post("/deposit", blockDuringMaintenance, controller.deposit);
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Account not active, frozen, or daily limit exceeded
+ *         description: Account not active, frozen, or daily limit exceeded (tier without step-up)
  *       404:
  *         description: No account found for this customer
+ *       428:
+ *         description: Step-up verification required — daily limit exceeded on a step-up tier; an OTP was emailed. Repeat the request with `stepUpOtp`.
  */
 router.post("/withdraw", blockDuringMaintenance, controller.withdraw);
 
@@ -165,9 +202,11 @@ router.post("/withdraw", blockDuringMaintenance, controller.withdraw);
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Account not active, frozen, or daily limit exceeded
+ *         description: Account not active, frozen, or daily limit exceeded (tier without step-up)
  *       404:
  *         description: Recipient account not found
+ *       428:
+ *         description: Step-up verification required — daily limit exceeded on a step-up tier; an OTP was emailed. Repeat the request with `stepUpOtp`.
  */
 router.post("/transfer", blockDuringMaintenance, controller.transfer);
 

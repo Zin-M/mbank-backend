@@ -65,6 +65,15 @@ export class TransactionsController {
     }
   };
 
+  getMySettings = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.getMySettings(req.customer!.customerId);
+      res.json(successResponse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
   listTransactions = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.listTransactions(req.customer!.customerId, req.query);

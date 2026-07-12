@@ -6,7 +6,7 @@ export class TransactionsRepository {
     return prisma.account.findFirst({
       where: { customerId },
       include: {
-        customer: { select: { status: true, fullName: true, branchId: true } },
+        customer: { select: { status: true, fullName: true, email: true, branchId: true } },
       },
     });
   }
@@ -33,7 +33,7 @@ export class TransactionsRepository {
         customer: {
           select: {
             tier: {
-              select: { maxDailyAmount: true, maxDailyCount: true },
+              select: { maxDailyAmount: true, maxDailyCount: true, requiresStepUpAuth: true },
             },
           },
         },
@@ -41,6 +41,32 @@ export class TransactionsRepository {
     });
 
     return account?.customer.tier ?? null;
+  }
+
+  /** Account + full tier for the customer's own settings/limits view. */
+  async getAccountWithTier(customerId: string) {
+    return prisma.account.findFirst({
+      where: { customerId },
+      select: {
+        id: true,
+        accountNumber: true,
+        balance: true,
+        customer: {
+          select: {
+            status: true,
+            tier: {
+              select: {
+                id: true,
+                name: true,
+                maxDailyAmount: true,
+                maxDailyCount: true,
+                requiresStepUpAuth: true,
+              },
+            },
+          },
+        },
+      },
+    });
   }
 
   async getDailyOutboundStats(accountId: string, since: Date) {

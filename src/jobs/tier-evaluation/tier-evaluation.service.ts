@@ -1,5 +1,6 @@
 import { Prisma } from "../../generated/prisma/client.js";
 import { TierEvaluationRepository } from "./tier-evaluation.repository.js";
+import { sendTierChangeEmail } from "../../utils/email.js";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -121,6 +122,14 @@ export class TierEvaluationService {
       }
 
       upgraded += 1;
+
+      // Best-effort upgrade notification; email failure must not abort the batch.
+      void sendTierChangeEmail(customer.email, customer.fullName, {
+        fromTier: current?.name ?? "Unknown",
+        toTier: target.name,
+        automated: true,
+      }).catch((err) => console.error("Failed to send tier upgrade email:", err));
+
       upgrades.push({
         customerId: customer.id,
         fromTier: current?.name ?? "Unknown",

@@ -12,22 +12,25 @@ import { Prisma } from "../../generated/prisma/client.js";
 import type { Prisma as PrismaTypes } from "../../generated/prisma/client.js";
 import { emitTransaction } from "../../realtime/monitor.js";
 import { AlertService } from "../alerts/alert.service.js";
+import { StepUpAuthService } from "./step-up-auth.service.js";
 import { getSystemFlags } from "../system-settings/system-settings.cache.js";
 
 type AccountWithCustomer = {
   id: string;
   accountNumber: string;
   balance: PrismaTypes.Decimal;
-  customer: { status: string; fullName: string; branchId: string };
+  customer: { status: string; fullName: string; email: string; branchId: string };
 };
 
 export class TransactionsService {
   private repo: TransactionsRepository;
   private alertService: AlertService;
+  private stepUpAuth: StepUpAuthService;
 
   constructor() {
     this.repo = new TransactionsRepository();
     this.alertService = new AlertService();
+    this.stepUpAuth = new StepUpAuthService();
   }
 
   async deposit(customerId: string, body: unknown, idempotencyKeyHeader: unknown) {
@@ -63,7 +66,7 @@ export class TransactionsService {
 
     const amount = this.toDecimal(validated.amount);
     await this.assertWithinPerTxnCap(amount);
-    await this.assertWithinDailyLimit(account.id, amount);
+    await this.enforceDailyLimit(customerId, account, amount, validated.stepUpOtp);
 
     const result = await this.repo.withdraw(account.id, amount, idempotencyKey);
     if (!result) {
@@ -101,7 +104,7 @@ export class TransactionsService {
 
     const amount = this.toDecimal(validated.amount);
     await this.assertWithinPerTxnCap(amount);
-    await this.assertWithinDailyLimit(senderAccount.id, amount);
+    await this.enforceDailyLimit(customerId, senderAccount, amount, validated.stepUpOtp);
 
     const result = await this.repo.transfer(senderAccount.id, receiverAccount.id, amount, idempotencyKey);
     if (!result) {
@@ -119,6 +122,65 @@ export class TransactionsService {
       accountNumber: account.accountNumber,
       balance: account.balance,
       status: account.customer.status,
+    };
+  }
+
+  /**
+   * The customer's own settings view: current tier, effective daily limits, and
+   * how much of today's allowance is used/remaining. Effective limits mirror the
+   * enforcement in `enforceDailyLimit` — the tier value, or the global default
+   * when the tier value is 0; a resulting 0 means unlimited (reported as null).
+   */
+  async getMySettings(customerId: string) {
+    const account = await this.repo.getAccountWithTier(customerId);
+    if (!account) {
+      throw new HttpError(404, "No account found for this customer");
+    }
+
+    const flags = await getSystemFlags();
+    const tier = account.customer.tier;
+
+    const effectiveAmount = tier.maxDailyAmount.greaterThan(0)
+      ? tier.maxDailyAmount
+      : flags.defaultDailyAmountLimit;
+    const effectiveCount = tier.maxDailyCount > 0 ? tier.maxDailyCount : flags.defaultDailyCountLimit;
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const stats = await this.repo.getDailyOutboundStats(account.id, startOfToday);
+
+    const amountUnlimited = effectiveAmount.lessThanOrEqualTo(0);
+    const countUnlimited = effectiveCount <= 0;
+
+    return {
+      account: {
+        accountNumber: account.accountNumber,
+        balance: account.balance.toFixed(2),
+        status: account.customer.status,
+      },
+      tier: {
+        id: tier.id,
+        name: tier.name,
+        requiresStepUpAuth: tier.requiresStepUpAuth,
+      },
+      dailyLimits: {
+        // Limits apply to outbound activity (withdrawals + outgoing transfers).
+        amount: {
+          limit: amountUnlimited ? null : effectiveAmount.toFixed(2),
+          used: stats.totalAmount.toFixed(2),
+          remaining: amountUnlimited
+            ? null
+            : Prisma.Decimal.max(effectiveAmount.minus(stats.totalAmount), 0).toFixed(2),
+        },
+        count: {
+          limit: countUnlimited ? null : effectiveCount,
+          used: stats.count,
+          remaining: countUnlimited ? null : Math.max(effectiveCount - stats.count, 0),
+        },
+      },
+      perTransactionCap: flags.maxAmountPerTransaction.greaterThan(0)
+        ? flags.maxAmountPerTransaction.toFixed(2)
+        : null,
     };
   }
 
@@ -188,8 +250,22 @@ export class TransactionsService {
     }
   }
 
-  private async assertWithinDailyLimit(accountId: string, amount: PrismaTypes.Decimal) {
-    const tier = await this.repo.getTierLimits(accountId);
+  /**
+   * Enforce the tier's daily outbound limits (spec Flow 2).
+   *
+   * Exceeding a limit is a hard 403 — unless the tier has `requiresStepUpAuth`,
+   * in which case the limit is soft: without a `stepUpOtp` the request is
+   * answered 428 and an OTP is emailed; with a valid one the transaction
+   * proceeds past the limit (the code is single-use, so each over-limit
+   * transaction needs its own verification).
+   */
+  private async enforceDailyLimit(
+    customerId: string,
+    account: AccountWithCustomer,
+    amount: PrismaTypes.Decimal,
+    stepUpOtp?: string,
+  ) {
+    const tier = await this.repo.getTierLimits(account.id);
     if (!tier) {
       return;
     }
@@ -205,14 +281,33 @@ export class TransactionsService {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const stats = await this.repo.getDailyOutboundStats(accountId, startOfToday);
+    const stats = await this.repo.getDailyOutboundStats(account.id, startOfToday);
 
-    if (maxCount > 0 && stats.count + 1 > maxCount) {
-      throw new HttpError(403, "Daily transaction count limit exceeded");
+    const countExceeded = maxCount > 0 && stats.count + 1 > maxCount;
+    const amountExceeded =
+      maxAmount.greaterThan(0) && stats.totalAmount.plus(amount).greaterThan(maxAmount);
+
+    if (!countExceeded && !amountExceeded) {
+      return;
     }
 
-    if (maxAmount.greaterThan(0) && stats.totalAmount.plus(amount).greaterThan(maxAmount)) {
-      throw new HttpError(403, "Daily transaction amount limit exceeded");
+    if (!tier.requiresStepUpAuth) {
+      throw new HttpError(
+        403,
+        countExceeded
+          ? "Daily transaction count limit exceeded"
+          : "Daily transaction amount limit exceeded",
+      );
+    }
+
+    if (!stepUpOtp) {
+      await this.stepUpAuth.challenge({
+        id: customerId,
+        email: account.customer.email,
+        fullName: account.customer.fullName,
+      });
+    } else {
+      await this.stepUpAuth.verify(customerId, stepUpOtp);
     }
   }
 
