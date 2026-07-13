@@ -22,12 +22,10 @@ export interface UpgradeAuditMeta {
 }
 
 export class TierEvaluationRepository {
-  /** All account tiers (small reference table). */
   async listTiers() {
     return prisma.accountTier.findMany();
   }
 
-  /** Active customers eligible for evaluation. */
   async listActiveCustomers() {
     return prisma.customer.findMany({
       where: { status: "Active" },
@@ -42,7 +40,6 @@ export class TierEvaluationRepository {
     });
   }
 
-  /** Accounts belonging to active customers, for mapping transaction aggregates. */
   async listActiveAccounts() {
     return prisma.account.findMany({
       where: { customer: { status: "Active" } },
@@ -50,7 +47,6 @@ export class TierEvaluationRepository {
     });
   }
 
-  /** Sum of completed deposits per account. */
   async depositVolumeByAccount(accountIds: string[]) {
     if (accountIds.length === 0) return [];
     return prisma.transaction.groupBy({
@@ -64,7 +60,6 @@ export class TierEvaluationRepository {
     });
   }
 
-  /** Count of completed activity transactions per account. */
   async transactionCountByAccount(accountIds: string[]) {
     if (accountIds.length === 0) return [];
     return prisma.transaction.groupBy({
@@ -78,13 +73,9 @@ export class TierEvaluationRepository {
     });
   }
 
-  /**
-   * Apply a tier upgrade and record a SYSTEM audit entry in one transaction, so the
-   * change and its immutable audit trail commit together. The status guard on the
-   * current tier makes a concurrent manual override safe: if a manager changed the
-   * tier between evaluation and write, this no-ops (returns false) instead of
-   * clobbering their decision.
-   */
+  // Upgrade + SYSTEM audit entry commit in one transaction. The guard on the current
+  // tier makes a concurrent manual override safe: if a manager changed the tier between
+  // evaluation and write, this no-ops (returns false) instead of clobbering it.
   async applyUpgrade(
     customerId: string,
     fromTierId: string,

@@ -1,12 +1,4 @@
 import { PrismaClient } from "../generated/prisma/client.js";
-
-/**
- * Singleton PrismaClient instance shared across the application.
- * Avoids creating multiple connections during development hot-reloads.
- *
- * Prisma v7 requires explicit connection config — using `accelerateUrl`
- * for Prisma Postgres (prisma+postgres://) connection strings.
- */
 import pg from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 

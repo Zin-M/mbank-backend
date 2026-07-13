@@ -125,12 +125,8 @@ export class TransactionsService {
     };
   }
 
-  /**
-   * The customer's own settings view: current tier, effective daily limits, and
-   * how much of today's allowance is used/remaining. Effective limits mirror the
-   * enforcement in `enforceDailyLimit` — the tier value, or the global default
-   * when the tier value is 0; a resulting 0 means unlimited (reported as null).
-   */
+  // Effective daily limits use the tier value, or the global default when the tier
+  // value is 0; a resulting 0 means unlimited (reported as null).
   async getMySettings(customerId: string) {
     const account = await this.repo.getAccountWithTier(customerId);
     if (!account) {
@@ -250,15 +246,9 @@ export class TransactionsService {
     }
   }
 
-  /**
-   * Enforce the tier's daily outbound limits (spec Flow 2).
-   *
-   * Exceeding a limit is a hard 403 — unless the tier has `requiresStepUpAuth`,
-   * in which case the limit is soft: without a `stepUpOtp` the request is
-   * answered 428 and an OTP is emailed; with a valid one the transaction
-   * proceeds past the limit (the code is single-use, so each over-limit
-   * transaction needs its own verification).
-   */
+  // Exceeding a daily limit is a hard 403 — unless the tier has requiresStepUpAuth,
+  // where the limit is soft: without a stepUpOtp the request is answered 428 and an
+  // OTP emailed; a valid single-use code lets the transaction proceed past the limit.
   private async enforceDailyLimit(
     customerId: string,
     account: AccountWithCustomer,

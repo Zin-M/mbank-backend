@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { ManagerAuthController } from "./manager-auth.controller.js";
 import { authenticateManager, authorizeRoles } from "../../middlewares/auth.js";
+import { loginLimiter } from "../../middlewares/security.js";
 
 const router = Router();
 const controller = new ManagerAuthController();
@@ -108,7 +109,7 @@ const controller = new ManagerAuthController();
  *       403:
  *         description: Account deactivated
  */
-router.post("/login", controller.login);
+router.post("/login", loginLimiter, controller.login);
 
 /**
  * @openapi

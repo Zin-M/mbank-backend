@@ -3,16 +3,9 @@ import config from "../../config/index.js";
 import { HttpError } from "../../utils/http-error.js";
 import { sendOtpEmail } from "../../utils/email.js";
 
-/**
- * Step-up authentication for outbound transactions (spec Flow 2).
- *
- * When a withdrawal/transfer exceeds the customer's tier daily limits and the
- * tier has `requiresStepUpAuth`, the transaction is not rejected outright:
- * instead a one-time OTP (purpose = StepUp, separate from registration OTPs) is
- * emailed and the API answers 428 Precondition Required. The client repeats the
- * exact same request with `stepUpOtp` set; a valid code is consumed and the
- * transaction proceeds past the soft limit.
- */
+// When an outbound transaction exceeds the tier's daily limit and the tier has
+// requiresStepUpAuth, we email a one-time OTP (purpose StepUp) and answer 428; the
+// client retries the same request with `stepUpOtp` to proceed past the soft limit.
 export class StepUpAuthService {
   /** Don't email a fresh code more than once per this window (double-click guard). */
   private static readonly RESEND_COOLDOWN_MS = 60_000;

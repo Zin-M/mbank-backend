@@ -1,10 +1,7 @@
 import prisma from "../../prisma/client.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
-/**
- * Recipient scope applied to every query, so a caller can only ever see or
- * mutate their own inbox rows.
- */
+// Recipient scope applied to every query, so a caller only sees/mutates their own rows.
 export type RecipientWhere =
   | { managerId: string }
   | { customerId: string };
@@ -48,11 +45,7 @@ export class NotificationRepository {
     });
   }
 
-  /**
-   * Flip a single notification's read state, guarded by recipient ownership.
-   * Returns null when no row matched (not found, not owned, or already in the
-   * target state is fine — the guard is ownership + id only).
-   */
+  // Guarded by recipient ownership; returns null when no row matched (not found/not owned).
   async setReadState(
     notificationId: string,
     recipient: RecipientWhere,
@@ -73,7 +66,6 @@ export class NotificationRepository {
     });
   }
 
-  /** Mark every unread notification in the recipient's inbox as read. */
   async markAllRead(recipient: RecipientWhere) {
     const updated = await prisma.notification.updateMany({
       where: { ...recipient, isRead: false },

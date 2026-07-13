@@ -1,20 +1,10 @@
 import prisma from "../../prisma/client.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
-/**
- * Notification fan-out.
- *
- * Persists an inbox row (with read/unread state) for every recipient of a
- * realtime event, mirroring the Socket.IO room model exactly:
- *
- *   - manager events → one row per active Admin + per active manager of the
- *     originating branch (same audience as the "admins" + "branch:<id>" rooms)
- *   - customer events → one row for that customer only
- *
- * Called fire-and-forget from the realtime hub (monitor.ts). Best-effort by
- * design: a notification-persistence failure must never break or roll back the
- * business action that triggered the event.
- */
+// Persists an inbox row per recipient of a realtime event, mirroring the socket room
+// model (manager events → all Admins + the branch's managers; customer events → that
+// customer). Fire-and-forget: a persistence failure must never break the triggering
+// business action.
 
 export interface FanoutInput {
   eventType: string;
@@ -24,7 +14,6 @@ export interface FanoutInput {
   metadata?: object;
 }
 
-/** Persist a notification for every Admin + every manager of the given branch. */
 export function fanoutToBranchStaff(branchId: string, input: FanoutInput): void {
   void (async () => {
     const managers = await prisma.manager.findMany({
@@ -53,7 +42,6 @@ export function fanoutToBranchStaff(branchId: string, input: FanoutInput): void 
   });
 }
 
-/** Persist a notification for a single customer's personal inbox. */
 export function fanoutToCustomer(customerId: string, input: FanoutInput): void {
   void prisma.notification
     .create({

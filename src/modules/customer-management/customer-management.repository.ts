@@ -79,7 +79,6 @@ export class CustomerManagementRepository {
     });
   }
 
-  /** Customer detail view — base fields plus the customer's account(s). */
   async findCustomerDetailById(customerId: string) {
     return prisma.customer.findUnique({
       where: { id: customerId },
@@ -152,12 +151,8 @@ export class CustomerManagementRepository {
     });
   }
 
-  /**
-   * Flip a customer's freeze status (Active ⇆ Frozen) with a guard on the current
-   * status, so a concurrent freeze/unfreeze cannot double-apply. The audit row
-   * commits atomically. Returns null when the guard matched no rows (already in the
-   * target state, or no longer in the expected `from` state).
-   */
+  // Guards on the current status so a concurrent freeze/unfreeze can't double-apply;
+  // the audit row commits atomically. Returns null when the guard matched no rows.
   async setCustomerFreezeStatus(
     customerId: string,
     from: "Active" | "Frozen",
@@ -183,7 +178,6 @@ export class CustomerManagementRepository {
     });
   }
 
-  /** Number of transactions across all of a customer's accounts. */
   async countCustomerTransactions(customerId: string) {
     return prisma.transaction.count({
       where: { account: { customerId } },

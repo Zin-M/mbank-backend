@@ -15,20 +15,9 @@ type ManagerPrincipal = { type: "manager"; id: string; branchId: string; role: s
 type CustomerPrincipal = { type: "customer"; id: string; branchId: string };
 type Principal = ManagerPrincipal | CustomerPrincipal;
 
-/**
- * Create and attach a Socket.IO server to the given HTTP server.
- *
- * Both managers and customers may connect by passing their access token in the
- * handshake auth payload:
- *
- *   io(url, { auth: { token: "<accessToken>" } })
- *
- * Managers are placed into monitoring rooms (admins / branch) so the hub can push
- * branch-scoped live events. Customers are placed into a private `customer:<id>`
- * room and only ever receive their own notifications (e.g. support replies).
- *
- * @returns The configured Socket.IO `Server` instance.
- */
+// Managers and customers connect with their access token in the handshake auth
+// ({ auth: { token } }). Managers join monitoring rooms (admins / branch); customers
+// join a private customer:<id> room and only receive their own notifications.
 export function initializeSocket(httpServer: HttpServer): Server {
   const io = new Server(httpServer, {
     cors: {

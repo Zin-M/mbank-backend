@@ -96,10 +96,7 @@ export class SupportRepository {
     });
   }
 
-  /**
-   * Append a message and (optionally) transition the ticket's status/assignment,
-   * atomically. The ticket's updatedAt bumps automatically via @updatedAt.
-   */
+  // Appends a message and optionally transitions the ticket status/assignment atomically.
   async addMessage(
     ticketId: string,
     message: {

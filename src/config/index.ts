@@ -1,12 +1,7 @@
 import dotenv from "dotenv";
 
-// Load .env file into process.env
 dotenv.config();
 
-/**
- * Application configuration loaded from environment variables.
- * Falls back to sensible defaults for local development.
- */
 const config = {
   // Server
   PORT: parseInt(process.env.PORT || "3000", 10),

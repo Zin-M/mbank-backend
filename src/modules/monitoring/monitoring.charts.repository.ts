@@ -1,11 +1,8 @@
 import prisma from "../../prisma/client.js";
 import type { Prisma, TransactionType } from "../../generated/prisma/client.js";
 
-/**
- * Transaction types that count as genuine business activity for charts.
- * Reversal_Credit / Reversal_Debit are bookkeeping corrections from rollbacks
- * and are excluded so charts reflect real customer activity.
- */
+// Genuine business-activity types for charts. Reversal_Credit/Debit are rollback
+// bookkeeping and are excluded so charts reflect real customer activity.
 export const ACTIVITY_TYPES: TransactionType[] = [
   "Deposit",
   "Withdrawal",

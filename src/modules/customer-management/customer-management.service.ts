@@ -244,14 +244,9 @@ export class CustomerManagementService {
     return this.changeFreezeStatus(managerId, customerId, body, "unfreeze", ipAddress);
   }
 
-  /**
-   * Freeze or unfreeze a customer by flipping their status (Active ⇆ Frozen). A
-   * frozen customer is blocked from all deposits, withdrawals, and transfers (both
-   * sending and receiving) until unfrozen. The status flip and its audit row commit
-   * atomically; a live account:frozen / account:unfrozen event is pushed to the
-   * monitoring dashboard. Only Active customers can be frozen (and only Frozen ones
-   * unfrozen) — this never overrides the KYC lifecycle states.
-   */
+  // Flips a customer's status (Active ⇆ Frozen); a frozen customer is blocked from all
+  // transaction activity. The status flip and its audit row commit atomically. Only
+  // Active↔Frozen transitions are allowed, so this never overrides the KYC lifecycle.
   private async changeFreezeStatus(
     managerId: string,
     customerId: string,
@@ -363,11 +358,8 @@ export class CustomerManagementService {
     return this.customerRepo.deleteCustomer(validated.customerId, audit);
   }
 
-  /**
-   * Manually set a customer's tier, bypassing the automated tier-evaluation
-   * thresholds. Records an immutable audit entry marked as a manual override
-   * (with the manager's reason), distinguishing it from SYSTEM auto-upgrades.
-   */
+  // Manually set a tier, bypassing automated evaluation thresholds. The audit entry is
+  // marked as a manual override (with reason), distinguishing it from SYSTEM upgrades.
   async overrideTier(managerId: string, customerId: string, body: unknown, ipAddress?: string) {
     const manager = await this.getActiveManager(managerId);
     const param = customerIdParamSchema.parse({ customerId });
@@ -520,13 +512,9 @@ export class CustomerManagementService {
     return AUDIT_ACTIONS.CUSTOMER_STATUS_CHANGED;
   }
 
-  /**
-   * Enforce the KYC state machine for manager-driven status changes. Critically,
-   * a customer can only be Approved (Active) from Pending_Approval — a state only
-   * reachable after successful OTP email verification — so approval can never
-   * bypass the two-step KYC/AML verification. Freeze/unfreeze (Active⇆Frozen) have
-   * their own dedicated endpoints and are not routed through here.
-   */
+  // Enforces the KYC state machine. A customer can only be approved (Active) from
+  // Pending_Approval — reachable only after OTP verification — so approval can never
+  // bypass the two-step KYC/AML check. Freeze/unfreeze has its own path, not this one.
   private assertValidKycTransition(from: CustomerStatus, to: CustomerStatus) {
     const allowed: Record<CustomerStatus, CustomerStatus[]> = {
       Unverified: ["Rejected"],

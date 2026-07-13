@@ -1,12 +1,8 @@
 import prisma from "../../prisma/client.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
-/**
- * Hot-path system configuration read by request middleware and the transaction
- * service. Cached in-memory with a short TTL so we don't hit the DB on every
- * transaction; the cache is also invalidated immediately whenever an admin
- * updates the settings (see system-settings.service).
- */
+// Hot-path system config read on every transaction; cached in-memory with a short TTL
+// and invalidated immediately when an admin updates settings (see system-settings.service).
 export interface SystemFlags {
   maintenanceMode: boolean;
   noticeAnnouncement: string | null;

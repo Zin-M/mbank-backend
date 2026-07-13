@@ -57,11 +57,8 @@ export class BranchRepository {
     });
   }
 
-  /**
-   * Customer-facing branch list for the registration branch picker. Exposes only
-   * the fields a prospective customer needs (id, name, address) — deliberately no
-   * customer/manager counts. Ordered by name for a stable dropdown.
-   */
+  // Customer-facing branch list for the registration picker: only id/name/address
+  // (deliberately no counts), ordered by name for a stable dropdown.
   async listPublicBranches() {
     return prisma.branch.findMany({
       select: { id: true, name: true, address: true },

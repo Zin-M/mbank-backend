@@ -17,12 +17,8 @@ type BeneficiaryRow = {
   };
 };
 
-/**
- * Saved transfer recipients ("beneficiaries") for customers. A beneficiary is a
- * nickname pointing at another customer's account, so the transfer form can
- * offer a pick-list instead of retyping account numbers. Transfers themselves
- * still go through POST /api/transactions/transfer with the account number.
- */
+// A beneficiary is a nickname pointing at another customer's account, for the transfer
+// pick-list. Transfers still go through POST /api/transactions/transfer by account number.
 export class BeneficiaryService {
   private repo: BeneficiaryRepository;
   private txRepo: TransactionsRepository;

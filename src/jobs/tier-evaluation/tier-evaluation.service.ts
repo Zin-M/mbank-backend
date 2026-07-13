@@ -40,12 +40,8 @@ export class TierEvaluationService {
     this.repo = new TierEvaluationRepository();
   }
 
-  /**
-   * Evaluate every active customer against the tier qualifying thresholds and
-   * upgrade those who now qualify for a higher tier. Upgrade-only: a customer is
-   * never automatically downgraded (that stays a manual manager decision). Every
-   * upgrade is written with a SYSTEM-actor audit entry.
-   */
+  // Upgrade-only: evaluates every active customer and promotes those who now qualify
+  // for a higher tier (never auto-downgrades). Each upgrade writes a SYSTEM audit entry.
   async run(): Promise<TierEvaluationSummary> {
     const start = Date.now();
 

@@ -5,11 +5,8 @@ import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 /** Hard cap on rows pulled into a single export, guarding against runaway files. */
 export const EXPORT_ROW_LIMIT = 10000;
 
-/**
- * Sign each completed transaction type applies to the owning account's balance.
- * Credits add, debits subtract; only `Completed` rows ever move the balance, so a
- * rolled-back original (status `RolledBack`) drops out while its reversal legs stay.
- */
+// Only `Completed` rows move the balance, so a rolled-back original drops out
+// while its reversal legs stay.
 const BALANCE_SIGN: Record<TransactionType, 1 | -1> = {
   Deposit: 1,
   Transfer_In: 1,
@@ -19,7 +16,6 @@ const BALANCE_SIGN: Record<TransactionType, 1 | -1> = {
   Reversal_Debit: -1,
 };
 
-/** Signed effect a completed transaction has on its account balance. */
 export function signedAmount(type: TransactionType, amount: Prisma.Decimal): Prisma.Decimal {
   return amount.mul(BALANCE_SIGN[type]);
 }
@@ -125,7 +121,6 @@ export class ReportsRepository {
     });
   }
 
-  /** Resolve a set of branch ids to a `branchId → name` lookup. */
   async getBranchNames(ids: string[]): Promise<Map<string, string>> {
     if (ids.length === 0) return new Map();
     const branches = await prisma.branch.findMany({

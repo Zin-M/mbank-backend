@@ -45,11 +45,8 @@ export class BranchService {
     };
   }
 
-  /**
-   * Public, unauthenticated branch list for the customer registration branch
-   * picker. Returns a flat list (no pagination, minimal fields) — there are few
-   * branches and the frontend renders them all in a dropdown.
-   */
+  // Public, unauthenticated branch list for the registration picker: a flat list of
+  // minimal fields (few branches, rendered as a dropdown).
   async listPublicBranches() {
     const branches = await this.branchRepo.listPublicBranches();
     return { data: branches };

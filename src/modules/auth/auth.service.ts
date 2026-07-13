@@ -1,21 +1,25 @@
 import bcrypt from "bcrypt";
 import { CustomerRepository, OtpRepository } from "./auth.repository.js";
-import { 
-  registerSchema, 
-  loginSchema, 
-  verifyOtpSchema, 
-  resendOtpSchema, 
+import {
+  registerSchema,
+  loginSchema,
+  verifyOtpSchema,
+  resendOtpSchema,
   refreshTokenSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "./auth.schema.js";
 import type {
   RegisterInput,
   LoginInput,
   VerifyOtpInput,
   ResendOtpInput,
-  RefreshTokenInput
+  RefreshTokenInput,
+  ForgotPasswordInput,
+  ResetPasswordInput
 } from "./auth.schema.js";
 import { generateTokens, verifyRefreshToken } from "../../utils/jwt.js";
-import { sendOtpEmail } from "../../utils/email.js";
+import { sendOtpEmail, sendPasswordResetEmail } from "../../utils/email.js";
 import config from "../../config/index.js";
 import prisma from "../../prisma/client.js";
 import { HttpError } from "../../utils/http-error.js";
@@ -159,6 +163,66 @@ export class AuthService {
     });
 
     return { message: "OTP resent to your email" };
+  }
+
+  // Always returns the same generic message whether or not the email exists, so the
+  // endpoint can't be used to enumerate which emails have accounts.
+  async forgotPassword(data: ForgotPasswordInput) {
+    const validated = forgotPasswordSchema.parse(data);
+
+    const genericMessage =
+      "If an account exists for that email, a password reset code has been sent.";
+
+    const customer = await this.customerRepo.findByEmail(validated.email);
+    if (!customer) {
+      return { message: genericMessage };
+    }
+
+    // One live reset code at a time.
+    await this.otpRepo.invalidateAllReset(customer.id);
+
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + config.OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    await this.otpRepo.createReset({
+      customerId: customer.id,
+      code: otpCode,
+      expiresAt,
+    });
+
+    await sendPasswordResetEmail(customer.email, otpCode, customer.fullName).catch((err) => {
+      console.error("Failed to send password reset email:", err);
+    });
+
+    return { message: genericMessage };
+  }
+
+  async resetPassword(data: ResetPasswordInput) {
+    const validated = resetPasswordSchema.parse(data);
+
+    const customer = await this.customerRepo.findByEmail(validated.email);
+    // Uniform error regardless of whether the email or the code is the problem.
+    const invalid = () => new HttpError(400, "Invalid or expired reset code");
+
+    if (!customer) {
+      throw invalid();
+    }
+
+    const latestOtp = await this.otpRepo.findLatestResetByCustomerId(customer.id);
+    if (!latestOtp || latestOtp.code !== validated.otp) {
+      throw invalid();
+    }
+    if (new Date() > latestOtp.expiresAt) {
+      throw invalid();
+    }
+
+    const passwordHash = await bcrypt.hash(validated.newPassword, 12);
+    await this.customerRepo.updatePassword(customer.id, passwordHash);
+
+    await this.otpRepo.markAsUsed(latestOtp.id);
+    await this.otpRepo.invalidateAllReset(customer.id);
+
+    return { message: "Password has been reset successfully. You can now log in." };
   }
 
   async login(data: LoginInput) {

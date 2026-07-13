@@ -56,12 +56,8 @@ export class ManagerTransactionsRepository {
     return { transactions, total };
   }
 
-  /**
-   * Atomically reverse a completed transaction. The original is claimed with a
-   * status guard so a concurrent rollback of the same transaction cannot double-apply.
-   * Any failure (e.g. insufficient balance to claw back) aborts the whole transaction,
-   * leaving the original untouched.
-   */
+  // Atomically reverse a completed transaction. The original is claimed with a status
+  // guard so concurrent rollbacks can't double-apply; any failure aborts the whole tx.
   async rollback(
     original: {
       id: string;

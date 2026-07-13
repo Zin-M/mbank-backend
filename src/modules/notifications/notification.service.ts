@@ -7,11 +7,8 @@ import {
 import { HttpError } from "../../utils/http-error.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
-/**
- * Notification inbox service, shared by the manager and customer API surfaces.
- * Every method is scoped to the authenticated recipient — a recipient can only
- * ever read or mutate their own rows.
- */
+// Notification inbox service shared by the manager and customer APIs. Every method is
+// scoped to the authenticated recipient, who can only read/mutate their own rows.
 export class NotificationService {
   private notificationRepo: NotificationRepository;
 

@@ -10,13 +10,8 @@ import {
   TIER_EVALUATION_REPEAT_JOB_ID,
 } from "./tier-evaluation.constants.js";
 
-/**
- * Queue for the automated tier-evaluation batch job.
- *
- * The Queue singleton is safe to import anywhere (Bull-Board needs it). The Worker
- * is only spun up by `startTierEvaluationWorker()` from the server entrypoint, so
- * importing this module elsewhere (e.g. scripts) never starts a consumer.
- */
+// The Queue singleton is safe to import anywhere (Bull-Board needs it); the Worker is
+// only started by startTierEvaluationWorker(), so importing elsewhere starts no consumer.
 export const tierEvaluationQueue = new Queue(TIER_EVALUATION_QUEUE, {
   connection: redisConnection,
   defaultJobOptions: {
@@ -62,10 +57,7 @@ export function startTierEvaluationWorker(): Worker<unknown, TierEvaluationSumma
   return worker;
 }
 
-/**
- * Register (or update) the daily repeatable schedule. Idempotent: keyed on a stable
- * scheduler id, so restarts never stack duplicate crons.
- */
+// Idempotent: keyed on a stable scheduler id, so restarts never stack duplicate crons.
 export async function scheduleTierEvaluation(): Promise<void> {
   await tierEvaluationQueue.upsertJobScheduler(
     TIER_EVALUATION_REPEAT_JOB_ID,

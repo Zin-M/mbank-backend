@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import config from "./config/index.js";
 import { errorHandler } from "./middlewares/error-handler.js";
+import { securityHeaders } from "./middlewares/security.js";
 import accountTierRoutes from "./modules/account-tiers/account-tier.routes.js";
 import alertRoutes from "./modules/alerts/alert.routes.js";
 import auditRoutes from "./modules/audit/audit.routes.js";
@@ -33,6 +34,7 @@ import { setupSwagger } from "./swagger/index.js";
 const app = express();
 
 // --------------- Global Middleware ---------------
+app.use(securityHeaders);
 app.use(cors({ origin: config.CORS_ORIGIN }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

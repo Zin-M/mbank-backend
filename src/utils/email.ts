@@ -55,6 +55,27 @@ export const sendOtpEmail = async (to: string, otp: string, customerName: string
   await sendMail(to, "Your Verification Code", html);
 };
 
+export const sendPasswordResetEmail = async (
+  to: string,
+  otp: string,
+  customerName: string,
+): Promise<void> => {
+  const html = renderShell(
+    "Password Reset",
+    `
+      <p>Hello ${customerName},</p>
+      <p>We received a request to reset your MBank password. Use the one-time code below to continue:</p>
+      <div style="background-color: #f4f4f4; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 20px 0;">
+        ${otp}
+      </div>
+      <p>This code will expire in ${config.OTP_EXPIRY_MINUTES} minutes.</p>
+      <p style="color: #666; font-size: 12px;">If you didn't request a password reset, you can safely ignore this email — your password will not change.</p>
+    `,
+  );
+
+  await sendMail(to, "Reset your MBank password", html);
+};
+
 // ─── Account status change ───────────────────────────
 
 export type AccountStatusEvent =

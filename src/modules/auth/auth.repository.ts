@@ -24,6 +24,10 @@ export class CustomerRepository {
   async updateStatus(id: string, status: CustomerStatus) {
     return prisma.customer.update({ where: { id }, data: { status } });
   }
+
+  async updatePassword(id: string, passwordHash: string) {
+    return prisma.customer.update({ where: { id }, data: { passwordHash } });
+  }
 }
 
 export class OtpRepository {
@@ -48,6 +52,28 @@ export class OtpRepository {
   async invalidateAll(customerId: string) {
     return prisma.otp.updateMany({
       where: { customerId, purpose: "Registration", isUsed: false },
+      data: { isUsed: true },
+    });
+  }
+
+  // ─── Password-reset OTPs ─────────────────────────────
+  // A separate purpose so a reset code can never satisfy an account-verification
+  // or step-up check (or vice versa).
+
+  async createReset(data: { customerId: string; code: string; expiresAt: Date }) {
+    return prisma.otp.create({ data: { ...data, purpose: "PasswordReset" } });
+  }
+
+  async findLatestResetByCustomerId(customerId: string) {
+    return prisma.otp.findFirst({
+      where: { customerId, purpose: "PasswordReset", isUsed: false },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  async invalidateAllReset(customerId: string) {
+    return prisma.otp.updateMany({
+      where: { customerId, purpose: "PasswordReset", isUsed: false },
       data: { isUsed: true },
     });
   }

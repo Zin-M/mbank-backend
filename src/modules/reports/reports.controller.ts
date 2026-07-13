@@ -60,11 +60,7 @@ export class ReportsController {
     }
   };
 
-  /**
-   * Return the report as a downloadable CSV attachment when `?format=csv`, else as
-   * a standard JSON API envelope. The `format` field is parsed and defaulted inside
-   * the service schema, so we read the raw query flag here only to pick the channel.
-   */
+  // CSV attachment when ?format=csv, else the standard JSON envelope.
   private send(req: Request, res: Response, payload: ReportPayload<unknown>) {
     if (req.query.format === "csv") {
       res.setHeader("Content-Type", "text/csv; charset=utf-8");

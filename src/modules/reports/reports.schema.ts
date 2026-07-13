@@ -1,12 +1,8 @@
 import { z } from "zod";
 
-/** Output format shared by every report endpoint. */
 export const reportFormatSchema = z.enum(["csv", "json"]).default("json");
 
-/**
- * A closed date range where, when both bounds are supplied, `from` must not be
- * after `to`. Bounds are optional; each report applies its own default window.
- */
+// Optional date-range bounds; when both are supplied `from` must not be after `to`.
 const dateRangeShape = {
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),

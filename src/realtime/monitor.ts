@@ -4,24 +4,8 @@ import {
   fanoutToCustomer,
 } from "../modules/notifications/notification.fanout.js";
 
-/**
- * Real-time monitoring hub.
- *
- * Holds the Socket.IO server reference and exposes typed emit helpers so the
- * service layer can broadcast live events without importing socket.io directly.
- *
- * Room model:
- *   - "admins"            → every Admin manager (receives all-branch events)
- *   - "branch:<branchId>" → branch managers of that branch
- *   - "managers"          → every authenticated manager (used for connection counts)
- *   - "customer:<id>"     → a single connected customer (personal notifications)
- *
- * Manager-facing events are emitted to the "admins" room plus the originating
- * branch room, so admins see everything while branch managers see only their own
- * branch. Customer-facing events go to that customer's personal room only.
- * Socket.IO de-duplicates delivery when a socket belongs to several target rooms.
- */
-
+// Manager events are emitted to the "admins" room plus the originating
+// "branch:<id>" room; customer events go to that customer's personal room only.
 let io: Server | null = null;
 
 export const ROOM_ADMINS = "admins";

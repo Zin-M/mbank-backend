@@ -75,11 +75,8 @@ async function main() {
   console.log("\n🌱 Seeding complete.");
 }
 
-/**
- * Seed the account-tier ladder used by automated tier evaluation. Each tier's
- * qualifying_* thresholds define what a customer must reach to be auto-upgraded
- * into it. Ordered entry → premium by qualifying deposit volume.
- */
+// Seeds the account-tier ladder for automated tier evaluation; each tier's qualifying_*
+// thresholds define what a customer must reach to be auto-upgraded into it.
 async function seedTiers() {
   const tiers = [
     {

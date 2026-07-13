@@ -11,7 +11,6 @@ import {
 // Create HTTP server from Express app (required for Socket.IO)
 const httpServer = createServer(app);
 
-// Initialize Socket.IO
 const io = initializeSocket(httpServer);
 
 // Start the background-job worker + register the daily tier-evaluation schedule.
@@ -20,7 +19,6 @@ scheduleTierEvaluation().catch((err) => {
   console.error("❌ Failed to schedule tier evaluation:", err.message);
 });
 
-// Start the server
 httpServer.listen(config.PORT, () => {
   console.log(`🚀 Server is running at http://localhost:${config.PORT}`);
   console.log(`📚 Swagger docs at http://localhost:${config.PORT}/api-docs`);
@@ -36,5 +34,4 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   });
 }
 
-// Export for potential use in tests
 export { httpServer, io };

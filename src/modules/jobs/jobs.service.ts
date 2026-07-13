@@ -5,13 +5,11 @@ import {
 } from "../../jobs/tier-evaluation/tier-evaluation.queue.js";
 
 export class JobsService {
-  /** Enqueue an immediate tier-evaluation run and return its job id. */
   async triggerTierEvaluation(triggeredBy: string) {
     const jobId = await enqueueTierEvaluationNow(triggeredBy);
     return { jobId, queue: tierEvaluationQueue.name, status: "queued" as const };
   }
 
-  /** Inspect a tier-evaluation job's live state and result. */
   async getTierEvaluationJob(jobId: string) {
     const job = await tierEvaluationQueue.getJob(jobId);
     if (!job) {

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { AuthController } from "./auth.controller.js";
+import { loginLimiter, otpLimiter } from "../../middlewares/security.js";
 
 const router = Router();
 const controller = new AuthController();
@@ -68,6 +69,31 @@ const controller = new AuthController();
  *       properties:
  *         refreshToken:
  *           type: string
+ *     ForgotPasswordInput:
+ *       type: object
+ *       required:
+ *         - email
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *     ResetPasswordInput:
+ *       type: object
+ *       required:
+ *         - email
+ *         - otp
+ *         - newPassword
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *         otp:
+ *           type: string
+ *           minLength: 6
+ *           maxLength: 6
+ *         newPassword:
+ *           type: string
+ *           minLength: 8
  */
 
 /**
@@ -90,7 +116,7 @@ const controller = new AuthController();
  *       400:
  *         description: Validation failed or email already registered
  */
-router.post("/register", controller.register);
+router.post("/register", otpLimiter, controller.register);
 
 /**
  * @openapi
@@ -112,7 +138,7 @@ router.post("/register", controller.register);
  *       400:
  *         description: Invalid OTP or expired
  */
-router.post("/verify-otp", controller.verifyOtp);
+router.post("/verify-otp", otpLimiter, controller.verifyOtp);
 
 /**
  * @openapi
@@ -134,7 +160,7 @@ router.post("/verify-otp", controller.verifyOtp);
  *       400:
  *         description: Customer not found or already verified
  */
-router.post("/resend-otp", controller.resendOtp);
+router.post("/resend-otp", otpLimiter, controller.resendOtp);
 
 /**
  * @openapi
@@ -156,7 +182,7 @@ router.post("/resend-otp", controller.resendOtp);
  *       400:
  *         description: Invalid credentials or account not active
  */
-router.post("/login", controller.login);
+router.post("/login", loginLimiter, controller.login);
 
 /**
  * @openapi
@@ -179,5 +205,52 @@ router.post("/login", controller.login);
  *         description: Invalid or expired refresh token
  */
 router.post("/refresh-token", controller.refreshToken);
+
+/**
+ * @openapi
+ * /api/auth/forgot-password:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Request a password reset code
+ *     description: |
+ *       Emails a one-time password reset code to the account owner. Always responds
+ *       with the same generic message whether or not the email is registered, to
+ *       avoid revealing which emails have accounts.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ForgotPasswordInput'
+ *     responses:
+ *       200:
+ *         description: If an account exists, a reset code has been sent
+ *       400:
+ *         description: Validation failed
+ */
+router.post("/forgot-password", otpLimiter, controller.forgotPassword);
+
+/**
+ * @openapi
+ * /api/auth/reset-password:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Reset password using the emailed code
+ *     description: Verifies the one-time reset code and sets a new password. The code is single-use and expires.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ResetPasswordInput'
+ *     responses:
+ *       200:
+ *         description: Password has been reset successfully
+ *       400:
+ *         description: Validation failed or invalid/expired reset code
+ */
+router.post("/reset-password", otpLimiter, controller.resetPassword);
 
 export default router;

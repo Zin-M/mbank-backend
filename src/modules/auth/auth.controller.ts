@@ -36,6 +36,24 @@ export class AuthController {
     }
   };
 
+  forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.forgotPassword(req.body);
+      res.json(successResponse(result, result.message));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  resetPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.service.resetPassword(req.body);
+      res.json(successResponse(result, result.message));
+    } catch (error) {
+      next(error);
+    }
+  };
+
   login = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.login(req.body);

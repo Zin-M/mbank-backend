@@ -27,11 +27,8 @@ export class AlertService {
     this.repo = new AlertRepository();
   }
 
-  /**
-   * Persist a high-value transaction alert and push it live to the monitoring
-   * dashboard. Best-effort: never throws, so a monitoring hiccup can't roll back
-   * or fail the (already-committed) financial transaction that triggered it.
-   */
+  // Best-effort: never throws, so a monitoring hiccup can't fail the already-committed
+  // financial transaction that triggered the alert.
   async raiseHighValueAlert(input: HighValueAlertInput): Promise<void> {
     try {
       const alert = await this.repo.create({

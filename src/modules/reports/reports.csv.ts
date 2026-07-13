@@ -1,12 +1,6 @@
-/**
- * Minimal, dependency-free CSV serialization for report exports.
- *
- * Values are escaped per RFC 4180: fields containing a comma, double-quote, or
- * newline are wrapped in double-quotes with inner quotes doubled. Dates render as
- * ISO-8601 and objects as compact JSON so nested metadata survives a round-trip.
- */
+// RFC 4180 CSV: fields with a comma, quote, or newline are wrapped in double-quotes
+// (inner quotes doubled). Dates render as ISO-8601, objects as compact JSON.
 
-/** A single output column: a header label and how to pull its value from a row. */
 export interface CsvColumn<T> {
   header: string;
   value: (row: T) => unknown;
@@ -33,7 +27,6 @@ function escapeCell(value: unknown): string {
   return str;
 }
 
-/** Serialize `rows` into a CSV string using the given column definitions. */
 export function toCsv<T>(columns: CsvColumn<T>[], rows: T[]): string {
   const header = columns.map((c) => escapeCell(c.header)).join(",");
   const lines = rows.map((row) => columns.map((c) => escapeCell(c.value(row))).join(","));

@@ -15,14 +15,8 @@ interface Window {
   until: Date;
 }
 
-/**
- * Aggregated chart data for the manager dashboard.
- *
- * All buckets use UTC calendar days (matching how timestamps are stored) and are
- * zero-filled server-side so the frontend never has to interpolate gaps. Money
- * values are decimal strings with two fraction digits. Branch managers get data
- * scoped to their own branch; Admins see all branches.
- */
+// Aggregated chart data for the manager dashboard. Buckets use UTC days and are
+// zero-filled server-side; Branch managers are scoped to their branch, Admins see all.
 export class MonitoringChartsService {
   private repo: MonitoringChartsRepository;
 

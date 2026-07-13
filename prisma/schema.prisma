@@ -192,6 +192,7 @@ model Transaction {
 enum OtpPurpose {
   Registration
   StepUp
+  PasswordReset
 }
 
 model Otp {
