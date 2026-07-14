@@ -1,0 +1,42 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Activity - Tier Evaluation Batch" id="mbank-activity-tier">
+    <mxGraphModel dx="1300" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="820" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="start" value="" style="ellipse;fillColor=#000000;strokeColor=#000000;html=1;" vertex="1" parent="1"><mxGeometry x="289" y="28" width="22" height="22" as="geometry"/></mxCell>
+        <mxCell id="A1" value="Triggered: nightly cron (BullMQ) — or manual Admin run" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="160" y="68" width="280" height="46" as="geometry"/></mxCell>
+        <mxCell id="A2" value="Load tiers, active customers, accounts" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="170" y="142" width="260" height="44" as="geometry"/></mxCell>
+        <mxCell id="A3" value="Aggregate deposit volume + tx count per account" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="160" y="212" width="280" height="48" as="geometry"/></mxCell>
+        <mxCell id="MLoop" value="" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="272" y="290" width="56" height="46" as="geometry"/></mxCell>
+        <mxCell id="D1" value="More customers to evaluate?" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="210" y="366" width="180" height="78" as="geometry"/></mxCell>
+        <mxCell id="Asum" value="Return summary { upgraded, evaluated, skipped }" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="520" y="378" width="230" height="54" as="geometry"/></mxCell>
+        <mxCell id="finalOK" value="" style="ellipse;fillColor=#000000;strokeColor=#000000;html=1;" vertex="1" parent="1"><mxGeometry x="624" y="460" width="22" height="22" as="geometry"/></mxCell>
+        <mxCell id="A4" value="Compute best eligible tier (volume · tx count · age)" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="160" y="474" width="280" height="48" as="geometry"/></mxCell>
+        <mxCell id="D2" value="Qualifies for higher tier?" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="210" y="552" width="180" height="78" as="geometry"/></mxCell>
+        <mxCell id="A5" value="applyUpgrade()  [atomic: tier change + SYSTEM audit, guarded]" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="150" y="662" width="300" height="54" as="geometry"/></mxCell>
+        <mxCell id="D3" value="Applied? (no concurrent change)" style="rhombus;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="210" y="748" width="180" height="78" as="geometry"/></mxCell>
+        <mxCell id="Askip" value="skippedConcurrentChange++" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="500" y="762" width="210" height="46" as="geometry"/></mxCell>
+        <mxCell id="A6" value="Send tier-upgrade email (best-effort) · upgraded++" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="150" y="864" width="300" height="52" as="geometry"/></mxCell>
+
+        <mxCell id="es" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="start" target="A1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="A1" target="A2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="A2" target="A3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="A3" target="MLoop"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="MLoop" target="D1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="D1" target="Asum"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="Asum" target="finalOK"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="D1" target="A4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="A4" target="D2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" value="No — next customer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="D2" target="MLoop"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="D2" target="A5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;" edge="1" parent="1" source="A5" target="D3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="D3" target="Askip"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0.5;exitY=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="Askip" target="MLoop"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="D3" target="A6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" value="next customer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=11;exitX=0;exitY=0.5;entryX=0;entryY=0.9;" edge="1" parent="1" source="A6" target="MLoop"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

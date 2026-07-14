@@ -1,0 +1,38 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram name="Sequence - KYC Approval" id="mbank-seq-kyc">
+    <mxGraphModel dx="1300" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="hMgr" value="Manager" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="15" y="40" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="hApi" value=":API (Express)" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="225" y="40" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="hSvc" value=":CustomerManagementService" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;" vertex="1" parent="1"><mxGeometry x="435" y="40" width="170" height="40" as="geometry"/></mxCell>
+        <mxCell id="hDb" value=":Database (Prisma / PG)" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="685" y="40" width="150" height="40" as="geometry"/></mxCell>
+        <mxCell id="hEmail" value=":Email (SMTP)" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="885" y="40" width="150" height="40" as="geometry"/></mxCell>
+
+        <mxCell id="lMgr" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="90" y="80" as="sourcePoint"/><mxPoint x="90" y="580" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="lApi" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="300" y="80" as="sourcePoint"/><mxPoint x="300" y="580" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="lSvc" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="520" y="80" as="sourcePoint"/><mxPoint x="520" y="580" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="lDb" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="760" y="80" as="sourcePoint"/><mxPoint x="760" y="580" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="lEmail" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="960" y="80" as="sourcePoint"/><mxPoint x="960" y="580" as="targetPoint"/></mxGeometry></mxCell>
+
+        <mxCell id="m1" value="1: PATCH /manager/customers/{id}/status   { status: Active }" style="html=1;endArrow=block;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="90" y="120" as="sourcePoint"/><mxPoint x="300" y="120" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="nAuth" value="authenticateManager · authorizeRoles · Zod validate" style="shape=note;whiteSpace=wrap;html=1;fontSize=11;size=12;" vertex="1" parent="1"><mxGeometry x="205" y="140" width="200" height="34" as="geometry"/></mxCell>
+        <mxCell id="m2" value="2: updateCustomerStatus(managerId, id, data)" style="html=1;endArrow=block;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="300" y="200" as="sourcePoint"/><mxPoint x="520" y="200" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="m3" value="getActiveManager + findCustomerById" style="html=1;endArrow=block;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="520" y="236" as="sourcePoint"/><mxPoint x="760" y="236" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="m4" value="manager + customer" style="html=1;endArrow=open;dashed=1;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="760" y="272" as="sourcePoint"/><mxPoint x="520" y="272" as="targetPoint"/></mxGeometry></mxCell>
+
+        <mxCell id="nGuards" value="Guards (else throw): customer exists → 404 · same branch as manager → 403 · valid KYC transition (Pending_Approval → Active/Rejected) → 409" style="shape=note;whiteSpace=wrap;html=1;fontSize=11;size=12;align=left;" vertex="1" parent="1"><mxGeometry x="210" y="292" width="760" height="44" as="geometry"/></mxCell>
+
+        <mxCell id="m5" value="updateCustomer(status = Active, approvedBy) + writeAuditLog   [atomic tx]" style="html=1;endArrow=block;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="520" y="360" as="sourcePoint"/><mxPoint x="760" y="360" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="m6" value="updated customer" style="html=1;endArrow=open;dashed=1;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="760" y="396" as="sourcePoint"/><mxPoint x="520" y="396" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="m7" value="sendAccountStatusEmail(&quot;approved&quot;)   [best-effort]" style="html=1;endArrow=block;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="520" y="432" as="sourcePoint"/><mxPoint x="960" y="432" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="m8" value="updated customer" style="html=1;endArrow=open;dashed=1;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="520" y="470" as="sourcePoint"/><mxPoint x="300" y="470" as="targetPoint"/></mxGeometry></mxCell>
+        <mxCell id="m9" value="200 OK" style="html=1;endArrow=open;dashed=1;rounded=0;align=center;verticalAlign=bottom;spacingBottom=3;fontSize=11;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="300" y="500" as="sourcePoint"/><mxPoint x="90" y="500" as="targetPoint"/></mxGeometry></mxCell>
+
+        <mxCell id="nReject" value="Rejection uses the same flow with status = Rejected and a &quot;rejected&quot; email. Email is best-effort — a send failure never aborts the committed status change." style="shape=note;whiteSpace=wrap;html=1;fontSize=11;size=14;align=left;" vertex="1" parent="1"><mxGeometry x="90" y="526" width="880" height="42" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
