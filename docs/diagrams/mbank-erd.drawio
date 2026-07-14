@@ -1,0 +1,259 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="ERD" id="mbank-erd">
+    <mxGraphModel dx="2357" dy="1295" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="720" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="tBranch" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;branches&lt;/b&gt;&lt;hr&gt;PK  branch_id&lt;br&gt;branch_name&lt;br&gt;address&lt;br&gt;created_at" vertex="1">
+          <mxGeometry height="88" width="210" x="1471.83" y="102" as="geometry" />
+        </mxCell>
+        <mxCell id="tTier" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;account_tiers&lt;/b&gt;&lt;hr&gt;PK  tier_id&lt;br&gt;tier_name&lt;br&gt;max_daily_amount&lt;br&gt;max_daily_count&lt;br&gt;requires_step_up_auth&lt;br&gt;qualifying_deposit_volume&lt;br&gt;qualifying_account_days&lt;br&gt;qualifying_tx_count" vertex="1">
+          <mxGeometry height="150" width="210" x="1711.83" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tSettings" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;system_settings&lt;/b&gt;&lt;hr&gt;PK  setting_id&lt;br&gt;maintenance_mode&lt;br&gt;default_daily_count_limit&lt;br&gt;default_daily_amount_limit&lt;br&gt;max_amount_per_transaction&lt;br&gt;high_value_alert_threshold&lt;br&gt;working_hours_start&lt;br&gt;working_hours_end&lt;br&gt;notice_announcement&lt;br&gt;FK  updated_by&lt;br&gt;updated_at" vertex="1">
+          <mxGeometry height="196" width="210" x="40" y="646" as="geometry" />
+        </mxCell>
+        <mxCell id="tManager" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;managers&lt;/b&gt;&lt;hr&gt;PK  manager_id&lt;br&gt;FK  branch_id&lt;br&gt;role&lt;br&gt;full_name&lt;br&gt;email  (U)&lt;br&gt;password_hash&lt;br&gt;is_active&lt;br&gt;created_at" vertex="1">
+          <mxGeometry height="150" width="210" x="752.83" y="293" as="geometry" />
+        </mxCell>
+        <mxCell id="tCustomer" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;customers&lt;/b&gt;&lt;hr&gt;PK  customer_id&lt;br&gt;FK  branch_id&lt;br&gt;FK  tier_id&lt;br&gt;full_name&lt;br&gt;email  (U)&lt;br&gt;password_hash&lt;br&gt;status&lt;br&gt;approved_by&lt;br&gt;created_at" vertex="1">
+          <mxGeometry height="164" width="210" x="1676.83" y="281" as="geometry" />
+        </mxCell>
+        <mxCell id="tOtp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;otps&lt;/b&gt;&lt;hr&gt;PK  id&lt;br&gt;FK  customer_id&lt;br&gt;code&lt;br&gt;purpose&lt;br&gt;expires_at&lt;br&gt;is_used&lt;br&gt;created_at" vertex="1">
+          <mxGeometry height="134" width="210" x="1104" y="646" as="geometry" />
+        </mxCell>
+        <mxCell id="tAccount" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;accounts&lt;/b&gt;&lt;hr&gt;PK  account_id&lt;br&gt;FK  customer_id&lt;br&gt;account_number  (U)&lt;br&gt;balance&lt;br&gt;updated_at" vertex="1">
+          <mxGeometry height="104" width="210" x="1608.5" y="716.67" as="geometry" />
+        </mxCell>
+        <mxCell id="tTxn" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;transactions&lt;/b&gt;&lt;hr&gt;PK  transaction_id&lt;br&gt;FK  account_id&lt;br&gt;transaction_type&lt;br&gt;amount&lt;br&gt;status&lt;br&gt;FK  reference_id&lt;br&gt;idempotency_key&lt;br&gt;timestamp" vertex="1">
+          <mxGeometry height="150" width="210" x="1643.5" y="947" as="geometry" />
+        </mxCell>
+        <mxCell id="tBenef" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;beneficiaries&lt;/b&gt;&lt;hr&gt;PK  beneficiary_id&lt;br&gt;FK  customer_id&lt;br&gt;FK  account_id&lt;br&gt;nickname&lt;br&gt;created_at&lt;br&gt;UQ (customer_id, account_id)" vertex="1">
+          <mxGeometry height="118" width="210" x="1332.5" y="947" as="geometry" />
+        </mxCell>
+        <mxCell id="tTicket" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;support_tickets&lt;/b&gt;&lt;hr&gt;PK  ticket_id&lt;br&gt;FK  customer_id&lt;br&gt;FK  manager_id&lt;br&gt;category&lt;br&gt;subject&lt;br&gt;status&lt;br&gt;created_at&lt;br&gt;updated_at" vertex="1">
+          <mxGeometry height="150" width="210" x="364" y="666" as="geometry" />
+        </mxCell>
+        <mxCell id="tMsg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;ticket_messages&lt;/b&gt;&lt;hr&gt;PK  message_id&lt;br&gt;FK  ticket_id&lt;br&gt;sender_type&lt;br&gt;FK  customer_id&lt;br&gt;FK  manager_id&lt;br&gt;message_text&lt;br&gt;created_at" vertex="1">
+          <mxGeometry height="134" width="210" x="364" y="947" as="geometry" />
+        </mxCell>
+        <mxCell id="tAudit" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;audit_logs&lt;/b&gt;&lt;hr&gt;PK  log_id&lt;br&gt;actor_type&lt;br&gt;FK  manager_id&lt;br&gt;FK  customer_id&lt;br&gt;branch_id&lt;br&gt;action_type&lt;br&gt;target_type&lt;br&gt;target_id&lt;br&gt;metadata&lt;br&gt;ip_address&lt;br&gt;timestamp" vertex="1">
+          <mxGeometry height="196" width="210" x="604" y="646" as="geometry" />
+        </mxCell>
+        <mxCell id="tAlert" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;security_alerts&lt;/b&gt;&lt;hr&gt;PK  alert_id&lt;br&gt;FK  transaction_id&lt;br&gt;FK  customer_id&lt;br&gt;branch_id&lt;br&gt;alert_type&lt;br&gt;severity&lt;br&gt;reason&lt;br&gt;resolution_status&lt;br&gt;FK  manager_id (resolvedBy)&lt;br&gt;resolution_note&lt;br&gt;resolved_at&lt;br&gt;timestamp" vertex="1">
+          <mxGeometry height="210" width="230" x="1633.5" y="1186" as="geometry" />
+        </mxCell>
+        <mxCell id="tNotif" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;spacingRight=6;fontSize=11;" value="&lt;b&gt;notifications&lt;/b&gt;&lt;hr&gt;PK  notification_id&lt;br&gt;recipient_type&lt;br&gt;FK  manager_id&lt;br&gt;FK  customer_id&lt;br&gt;branch_id&lt;br&gt;event_type&lt;br&gt;title&lt;br&gt;body&lt;br&gt;metadata&lt;br&gt;is_read&lt;br&gt;read_at&lt;br&gt;created_at" vertex="1">
+          <mxGeometry height="210" width="230" x="844" y="646" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" edge="1" parent="1" source="tBranch" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.3333;exitY=1;entryX=0.5;entryY=0;" target="tManager" value="branch_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-306.5" y="29.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1541.83" y="206" />
+              <mxPoint x="857.83" y="206" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r2" edge="1" parent="1" source="tBranch" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.6667;exitY=1;entryX=0.3333;entryY=0;" target="tCustomer" value="branch_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-38" y="-29.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1611.83" y="265" />
+              <mxPoint x="1746.83" y="265" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r3" edge="1" parent="1" source="tTier" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.5;exitY=1;entryX=0.6667;entryY=0;" target="tCustomer" value="tier_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1816.83" y="235.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r4" edge="1" parent="1" source="tManager" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.2857;exitY=1;entryX=0.5;entryY=0;" target="tSettings" value="updated_by">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-260.42" y="129.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="812.83" y="471" />
+              <mxPoint x="145" y="471" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r5" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.7778;exitY=1;entryX=0.5;entryY=0;" target="tAccount" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-53.5" y="29.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1840.17" y="571" />
+              <mxPoint x="1713.5" y="571" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r6" edge="1" parent="1" source="tAccount" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.6667;exitY=1;entryX=0.5;entryY=0;" target="tTxn" value="account_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="17.66" as="offset" />
+            <Array as="points">
+              <mxPoint x="1748.5" y="883.84" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r7" edge="1" parent="1" source="tTxn" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0;exitY=0.3333;entryX=0;entryY=0.6667;" target="tTxn" value="reference_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-33" as="offset" />
+            <Array as="points">
+              <mxPoint x="1633.5" y="997" />
+              <mxPoint x="1633.5" y="1047" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r8" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.4445;exitY=1;entryX=0.5;entryY=0;" target="tOtp" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-276.09" y="59.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1770.17" y="541" />
+              <mxPoint x="1209" y="541" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r9" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.6667;exitY=1;entryX=0.3333;entryY=0;" target="tBenef" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-38.16" y="190" as="offset" />
+            <Array as="points">
+              <mxPoint x="1816.83" y="561" />
+              <mxPoint x="1436.5" y="561" />
+              <mxPoint x="1436.5" y="931" />
+              <mxPoint x="1402.5" y="931" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r10" edge="1" parent="1" source="tAccount" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.3333;exitY=1;entryX=0.6667;entryY=0;" target="tBenef" value="account_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-91.16" y="29.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1678.5" y="872" />
+              <mxPoint x="1472.5" y="872" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r11" edge="1" parent="1" source="tManager" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.7143;exitY=1;entryX=0.3333;entryY=0;" target="tAudit" value="manager_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-75.41" y="89.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="902.83" y="511" />
+              <mxPoint x="679.5" y="511" />
+              <mxPoint x="679.5" y="630" />
+              <mxPoint x="674" y="630" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r12" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.2222;exitY=1;entryX=0.6667;entryY=0;" target="tAudit" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-465.25" y="79.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1723.5" y="521" />
+              <mxPoint x="744" y="521" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r13" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.1111;exitY=1;entryX=0.6667;entryY=0;" target="tTicket" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-543.58" y="99.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1700.17" y="501" />
+              <mxPoint x="504" y="501" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r14" edge="1" parent="1" source="tManager" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.5714;exitY=1;entryX=0.3333;entryY=0;" target="tTicket" value="manager_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-150.41" y="109.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="872.83" y="491" />
+              <mxPoint x="439.5" y="491" />
+              <mxPoint x="439.5" y="630" />
+              <mxPoint x="434" y="630" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r15" edge="1" parent="1" source="tTicket" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="tMsg" value="ticket_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="20" as="offset" />
+            <Array as="points">
+              <mxPoint x="469" y="881.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r16" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.5556;exitY=1;entryX=0.75;entryY=0;" target="tMsg" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-159" as="offset" />
+            <Array as="points">
+              <mxPoint x="1793.5" y="551" />
+              <mxPoint x="1371.5" y="551" />
+              <mxPoint x="1371.5" y="931" />
+              <mxPoint x="521.5" y="931" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r17" edge="1" parent="1" source="tManager" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.4286;exitY=1;entryX=0.25;entryY=0;" target="tMsg" value="manager_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="269.17" as="offset" />
+            <Array as="points">
+              <mxPoint x="842.83" y="481" />
+              <mxPoint x="307" y="481" />
+              <mxPoint x="307" y="931" />
+              <mxPoint x="416.5" y="931" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r18" edge="1" parent="1" source="tTxn" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="tAlert" value="transaction_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="1748.5" y="1141.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r19" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.8889;exitY=1;entryX=0.75;entryY=0;" target="tAlert" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="57.25" as="offset" />
+            <Array as="points">
+              <mxPoint x="1863.5" y="600.5" />
+              <mxPoint x="1863.5" y="1170" />
+              <mxPoint x="1806" y="1170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r20" edge="1" parent="1" source="tManager" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.1429;exitY=1;entryX=0.25;entryY=0;" target="tAlert" value="manager_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-98.59" y="-268.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="782.83" y="461" />
+              <mxPoint x="29" y="461" />
+              <mxPoint x="29" y="1170" />
+              <mxPoint x="1691" y="1170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r21" edge="1" parent="1" source="tManager" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.8571;exitY=1;entryX=0.3333;entryY=0;" target="tNotif" value="manager_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="49.92" as="offset" />
+            <Array as="points">
+              <mxPoint x="932.83" y="630" />
+              <mxPoint x="920.67" y="630" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r22" edge="1" parent="1" source="tCustomer" style="edgeStyle=orthogonalEdgeStyle;fontSize=9;html=1;rounded=1;startArrow=ERone;endArrow=ERmany;curved=0;exitX=0.3333;exitY=1;entryX=0.6667;entryY=0;" target="tNotif" value="customer_id">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-360.25" y="69.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1746.83" y="531" />
+              <mxPoint x="997.33" y="531" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
