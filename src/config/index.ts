@@ -2,12 +2,32 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+/**
+ * Parse the TRUST_PROXY env var for Express's `trust proxy` setting.
+ * - unset            -> 1  (typical: one reverse proxy such as nginx in front)
+ * - "true" / "false" -> boolean
+ * - an integer       -> number of proxy hops to trust
+ * - anything else     -> passed through (e.g. "loopback, 10.0.0.0/8")
+ * A specific hop count is preferred over `true`, which express-rate-limit
+ * rejects as too permissive.
+ */
+function parseTrustProxy(value: string | undefined): boolean | number | string {
+  if (value === undefined || value.trim() === "") return 1;
+  const v = value.trim();
+  if (v === "true") return true;
+  if (v === "false") return false;
+  if (/^\d+$/.test(v)) return parseInt(v, 10);
+  return v;
+}
+
 const config = {
   // Server
   PORT: parseInt(process.env.PORT || "3000", 10),
   DATABASE_URL: process.env.DATABASE_URL ?? "",
   CORS_ORIGIN: process.env.CORS_ORIGIN ?? "*",
   NODE_ENV: process.env.NODE_ENV ?? "development",
+  // Number of reverse-proxy hops to trust (nginx, load balancer, CDN).
+  TRUST_PROXY: parseTrustProxy(process.env.TRUST_PROXY),
 
   // JWT
   JWT_SECRET: process.env.JWT_SECRET ?? "mbank-jwt-secret-change-me",

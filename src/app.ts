@@ -34,6 +34,10 @@ import { setupSwagger } from "./swagger/index.js";
  */
 const app = express();
 
+// Behind a reverse proxy (nginx/load balancer): trust X-Forwarded-* so the
+// real client IP is used for rate limiting and logging. Configurable via TRUST_PROXY.
+app.set("trust proxy", config.TRUST_PROXY);
+
 // --------------- Global Middleware ---------------
 app.use(securityHeaders);
 app.use(cors({ origin: config.CORS_ORIGIN }));
