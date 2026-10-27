@@ -63,7 +63,9 @@ GRANT pg_read_all_data TO mbank_backup;
 
 Then set `BACKUP_DATABASE_URL=postgresql://mbank_backup:change-me@localhost:5432/mbank`. If this is not set, the script uses `DATABASE_URL`.
 
-**Managed database (Neon, Supabase, Railway, RDS, ...):** use the provider's *direct* connection string, not the pooled one. `pg_dump` does not work properly through a transaction-mode pooler like PgBouncer. Also check what backups the provider already does and for how long it keeps them. This script is then a second copy that you control.
+**Managed database (Prisma Postgres, Neon, Supabase, Railway, RDS, ...):** use the provider's *direct* connection string, not the pooled one. `pg_dump` does not work properly through a transaction-mode pooler like PgBouncer. Also check what backups the provider already does and for how long it keeps them. This script is then a second copy that you control.
+
+MBank's production database is on **Prisma Postgres**. Prisma adds its own extension, `prisma_postgres`, which only exists on Prisma's servers, so it is in every dump. `restore.sh` checks which extensions the target server has, skips the ones it cannot install and prints their names (`skipping extension(s) not available on this server: prisma_postgres`). MBank's tables do not use that extension, so the restore still works on a normal PostgreSQL server. This problem was found by the first restore test, which is exactly why the restore test matters.
 
 ### 6. Add the settings to the server's `.env`
 

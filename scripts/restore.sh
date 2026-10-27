@@ -61,7 +61,10 @@ on_error() {
   (( BASH_SUBSHELL == 0 )) || exit "$code"   # report once, not from $(...) subshells too
   log "ERROR: restore FAILED while $STEP (exit code $code)"
   case "$STEP" in
-    restoring*) log "       pg_restore ran in one transaction, so nothing from this run was kept." ;;
+    restoring*)
+      log "       pg_restore ran in one transaction, so nothing from this run was kept."
+      [[ -z "${skipped-}" ]] || log "       note: these extensions were skipped: $skipped. If the error mentions one of them, the schema depends on it."
+      ;;
     checking*|downloading*|decrypting*) log "       the target database was not changed." ;;
   esac
   exit "$code"
@@ -108,7 +111,35 @@ fi
 STEP="decrypting the backup"
 log "    decrypting $(basename "$encrypted")"
 age --decrypt --identity "$IDENTITY" --output "$WORK_DIR/db.dump" "$encrypted"
-pg_restore --list "$WORK_DIR/db.dump" > /dev/null
+pg_restore --list "$WORK_DIR/db.dump" > "$WORK_DIR/toc.list"
+
+# ------------------------------------------- skip provider-only extensions --
+# Managed hosts add their own extensions to the database (Prisma Postgres adds
+# `prisma_postgres`; Supabase and Neon have others). They only exist on that
+# provider, so CREATE EXTENSION fails on any other PostgreSQL server, which is
+# exactly where you restore after a disaster. Comment out (";") every
+# extension, and its COMMENT, that the target server cannot install.
+# TOC lines look like:   "5; 3079 16386 EXTENSION - pgcrypto "
+#                        "4321; 0 0 COMMENT - EXTENSION pgcrypto "
+
+STEP="checking which extensions the target server has"
+psql "$TARGET" -XAtqc 'SELECT name FROM pg_available_extensions' > "$WORK_DIR/available.txt"
+awk -v availfile="$WORK_DIR/available.txt" -v skipfile="$WORK_DIR/skipped.txt" '
+  BEGIN { while ((getline n < availfile) > 0) ok[n] = 1 }
+  {
+    name = ""
+    if ($0 ~ /^[0-9]+; [0-9]+ [0-9]+ EXTENSION - /)              name = $6
+    else if ($0 ~ /^[0-9]+; [0-9]+ [0-9]+ COMMENT - EXTENSION /) name = $7
+    if (name != "" && !(name in ok)) { print name > skipfile; print ";" $0; next }
+    print
+  }' "$WORK_DIR/toc.list" > "$WORK_DIR/restore.list"
+
+skipped=""
+if [[ -s "$WORK_DIR/skipped.txt" ]]; then
+  skipped="$(sort -u "$WORK_DIR/skipped.txt" | paste -sd ' ' -)"
+  log "    skipping extension(s) not available on this server: $skipped"
+  log "    (provider-only extensions, e.g. prisma_postgres from Prisma Postgres; MBank's tables do not need them)"
+fi
 
 # ---------------------------------------------------------------- restore --
 
@@ -117,7 +148,7 @@ restore_args=(--no-owner --no-privileges --exit-on-error --single-transaction)
 
 STEP="restoring into '$db_name'"
 log "    restoring into '$db_name' (all or nothing, in one transaction)"
-pg_restore "${restore_args[@]}" --dbname="$TARGET" "$WORK_DIR/db.dump"
+pg_restore "${restore_args[@]}" --use-list="$WORK_DIR/restore.list" --dbname="$TARGET" "$WORK_DIR/db.dump"
 
 # ----------------------------------------------------------------- verify --
 
