@@ -34,10 +34,9 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Log the full error on the server only. Raw messages (e.g. Prisma errors) can
+  // contain file paths, query details and source code, so the client gets a generic one.
   console.error("❌ Unhandled error:", err);
 
-  const message =
-    err instanceof Error ? err.message : "An unexpected error occurred";
-
-  res.status(500).json(errorResponse(message));
+  res.status(500).json(errorResponse("An unexpected error occurred"));
 };

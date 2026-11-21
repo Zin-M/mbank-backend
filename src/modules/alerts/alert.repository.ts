@@ -1,5 +1,6 @@
 import prisma from "../../prisma/client.js";
 import type { Prisma, AlertType, AlertSeverity } from "../../generated/prisma/client.js";
+import { writeAuditLog, type AuditEntry } from "../audit/audit.repository.js";
 
 export interface CreateAlertInput {
   transactionId: string;
@@ -78,18 +79,29 @@ export class AlertRepository {
    * Resolve an Open alert atomically, guarding on the current status so two
    * managers cannot both claim the same alert.
    */
-  async resolve(alertId: string, data: { resolutionStatus: "Resolved" | "Dismissed"; resolvedBy: string; resolutionNote?: string | null }) {
-    const result = await prisma.securityAlert.updateMany({
-      where: { id: alertId, resolutionStatus: "Open" },
-      data: {
-        resolutionStatus: data.resolutionStatus,
-        resolvedBy: data.resolvedBy,
-        resolutionNote: data.resolutionNote ?? null,
-        resolvedAt: new Date(),
-      },
+  async resolve(
+    alertId: string,
+    data: { resolutionStatus: "Resolved" | "Dismissed"; resolvedBy: string; resolutionNote?: string | null },
+    audit?: AuditEntry,
+  ) {
+    // The status-guarded update and its audit row commit together: an alert can't be
+    // closed without a trail, and a failed audit insert leaves the alert Open.
+    const claimed = await prisma.$transaction(async (tx) => {
+      const result = await tx.securityAlert.updateMany({
+        where: { id: alertId, resolutionStatus: "Open" },
+        data: {
+          resolutionStatus: data.resolutionStatus,
+          resolvedBy: data.resolvedBy,
+          resolutionNote: data.resolutionNote ?? null,
+          resolvedAt: new Date(),
+        },
+      });
+      if (result.count === 0) return false;
+      if (audit) await writeAuditLog(tx, audit);
+      return true;
     });
 
-    if (result.count === 0) return null;
+    if (!claimed) return null;
     return this.findById(alertId);
   }
 }

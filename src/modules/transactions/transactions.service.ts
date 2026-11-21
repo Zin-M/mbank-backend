@@ -46,7 +46,15 @@ export class TransactionsService {
 
     const amount = this.toDecimal(validated.amount);
     await this.assertWithinPerTxnCap(amount);
-    const result = await this.repo.deposit(account.id, amount, idempotencyKey);
+    let result: Awaited<ReturnType<TransactionsRepository["deposit"]>>;
+    try {
+      result = await this.repo.deposit(account.id, amount, idempotencyKey);
+    } catch (error) {
+      if (this.isDuplicateIdempotencyKey(error)) {
+        return this.replayAfterRace(customerId, account.id, idempotencyKey);
+      }
+      throw error;
+    }
 
     await this.broadcast(customerId, account, result.transaction);
 
@@ -68,7 +76,15 @@ export class TransactionsService {
     await this.assertWithinPerTxnCap(amount);
     await this.enforceDailyLimit(customerId, account, amount, validated.stepUpOtp);
 
-    const result = await this.repo.withdraw(account.id, amount, idempotencyKey);
+    let result: Awaited<ReturnType<TransactionsRepository["withdraw"]>>;
+    try {
+      result = await this.repo.withdraw(account.id, amount, idempotencyKey);
+    } catch (error) {
+      if (this.isDuplicateIdempotencyKey(error)) {
+        return this.replayAfterRace(customerId, account.id, idempotencyKey);
+      }
+      throw error;
+    }
     if (!result) {
       throw new HttpError(400, "Insufficient funds");
     }
@@ -106,7 +122,15 @@ export class TransactionsService {
     await this.assertWithinPerTxnCap(amount);
     await this.enforceDailyLimit(customerId, senderAccount, amount, validated.stepUpOtp);
 
-    const result = await this.repo.transfer(senderAccount.id, receiverAccount.id, amount, idempotencyKey);
+    let result: Awaited<ReturnType<TransactionsRepository["transfer"]>>;
+    try {
+      result = await this.repo.transfer(senderAccount.id, receiverAccount.id, amount, idempotencyKey);
+    } catch (error) {
+      if (this.isDuplicateIdempotencyKey(error)) {
+        return this.replayAfterRace(customerId, senderAccount.id, idempotencyKey);
+      }
+      throw error;
+    }
     if (!result) {
       throw new HttpError(400, "Insufficient funds");
     }
@@ -114,6 +138,23 @@ export class TransactionsService {
     await this.broadcast(customerId, senderAccount, result.transaction);
 
     return { transaction: result.transaction, balance: result.senderAccount.balance, replayed: false };
+  }
+
+  // Two requests with the same Idempotency-Key can both pass the replay check before
+  // either commits. The unique (account_id, idempotency_key) index lets only one
+  // commit; the other's DB transaction rolls back (no money moves) and Prisma throws
+  // P2002. Answer that request as a normal replay instead of a 500.
+  private isDuplicateIdempotencyKey(error: unknown): boolean {
+    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+  }
+
+  private async replayAfterRace(customerId: string, accountId: string, idempotencyKey: string) {
+    const existing = await this.repo.findByIdempotencyKey(accountId, idempotencyKey);
+    if (!existing) {
+      throw new HttpError(409, "A request with this Idempotency-Key is still being processed");
+    }
+    const account = await this.getTransactableAccount(customerId);
+    return { transaction: existing, balance: account.balance, replayed: true };
   }
 
   async getMyAccount(customerId: string) {

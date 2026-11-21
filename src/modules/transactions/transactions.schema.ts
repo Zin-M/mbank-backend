@@ -9,7 +9,9 @@ const amountSchema = z
       .finite()
       .positive({ message: "Amount must be greater than 0" }),
   )
-  .refine((val) => Math.round(val * 100) === val * 100, {
+  // Compare with the value rounded to 2 decimals. `val * 100` is not exact in
+  // floating point (19.99 * 100 = 1998.9999999999998), which rejected valid amounts.
+  .refine((val) => Number(val.toFixed(2)) === val, {
     message: "Amount must not have more than 2 decimal places",
   });
 

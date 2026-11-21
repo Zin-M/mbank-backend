@@ -29,7 +29,7 @@ export class ManagerAuthController {
 
   createManager = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.service.createManager(req.body);
+      const result = await this.service.createManager(req.body, req.manager!.managerId, req.ip);
       res.status(201).json(successResponse(result, "Manager created successfully"));
     } catch (error) {
       next(error);
@@ -51,6 +51,7 @@ export class ManagerAuthController {
         req.manager!.managerId,
         req.params.managerId as string,
         req.body,
+        req.ip,
       );
       res.json(successResponse(result, "Manager updated successfully"));
     } catch (error) {
@@ -63,6 +64,7 @@ export class ManagerAuthController {
       const result = await this.service.deleteManager(
         req.manager!.managerId,
         req.params.managerId as string,
+        req.ip,
       );
       res.json(successResponse(result, "Manager deleted successfully"));
     } catch (error) {

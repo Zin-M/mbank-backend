@@ -1,5 +1,6 @@
 import prisma from "../../prisma/client.js";
 import type { ManagerRole, Prisma } from "../../generated/prisma/client.js";
+import { writeAuditLog, type AuditEntry } from "../audit/audit.repository.js";
 
 export class ManagerRepository {
   private readonly publicSelect = {
@@ -12,14 +13,21 @@ export class ManagerRepository {
     createdAt: true,
   } as const;
 
-  async create(data: {
-    branchId: string;
-    role: ManagerRole;
-    fullName: string;
-    email: string;
-    passwordHash: string;
-  }) {
-    return prisma.manager.create({ data });
+  async create(
+    data: {
+      branchId: string;
+      role: ManagerRole;
+      fullName: string;
+      email: string;
+      passwordHash: string;
+    },
+    audit?: AuditEntry,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.manager.create({ data });
+      if (audit) await writeAuditLog(tx, { ...audit, targetId: created.id });
+      return created;
+    });
   }
 
   async findByEmail(email: string) {
@@ -84,18 +92,26 @@ export class ManagerRepository {
       passwordHash?: string;
       isActive?: boolean;
     },
+    audit?: AuditEntry,
   ) {
-    return prisma.manager.update({
-      where: { id },
-      data,
-      select: this.publicSelect,
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.manager.update({
+        where: { id },
+        data,
+        select: this.publicSelect,
+      });
+      if (audit) await writeAuditLog(tx, audit);
+      return updated;
     });
   }
 
-  async deleteManager(id: string) {
-    return prisma.manager.delete({
-      where: { id },
-      select: this.publicSelect,
+  async deleteManager(id: string, audit?: AuditEntry) {
+    return prisma.$transaction(async (tx) => {
+      if (audit) await writeAuditLog(tx, audit);
+      return tx.manager.delete({
+        where: { id },
+        select: this.publicSelect,
+      });
     });
   }
 

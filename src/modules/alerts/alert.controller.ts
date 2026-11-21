@@ -33,6 +33,7 @@ export class AlertController {
         req.manager!.managerId,
         req.params.alertId as string,
         req.body,
+        req.ip,
       );
       res.json(successResponse(result, "Alert resolved"));
     } catch (error) {

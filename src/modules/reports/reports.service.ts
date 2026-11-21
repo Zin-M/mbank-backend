@@ -66,7 +66,9 @@ export class ReportsService {
     let running = openingBalance;
     const lines = transactions.map((t) => {
       const isCompleted = t.status === "Completed";
-      const signed = isCompleted ? signedAmount(t.type, t.amount) : new Prisma.Decimal(0);
+      // RolledBack originals moved money too; their Completed reversal rows undo it.
+      const movesBalance = isCompleted || t.status === "RolledBack";
+      const signed = movesBalance ? signedAmount(t.type, t.amount) : new Prisma.Decimal(0);
       running = running.plus(signed);
 
       if (isCompleted) {

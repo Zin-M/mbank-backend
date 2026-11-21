@@ -23,6 +23,7 @@ export class SystemSettingsController {
       const result = await this.service.updateSettings(
         req.manager!.managerId,
         req.body,
+        req.ip,
       );
       res.json(successResponse(result, "System settings updated successfully"));
     } catch (error) {

@@ -5,8 +5,10 @@ import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 /** Hard cap on rows pulled into a single export, guarding against runaway files. */
 export const EXPORT_ROW_LIMIT = 10000;
 
-// Only `Completed` rows move the balance, so a rolled-back original drops out
-// while its reversal legs stay.
+// A rolled-back original DID move the balance when it happened; the rollback adds a
+// separate Completed reversal row that undoes it. Both must count, otherwise the
+// rollback is undone twice and historic (opening/running) balances drift.
+export const BALANCE_MOVING_STATUSES = ["Completed", "RolledBack"] as const;
 const BALANCE_SIGN: Record<TransactionType, 1 | -1> = {
   Deposit: 1,
   Transfer_In: 1,
@@ -50,7 +52,8 @@ export class ReportsRepository {
   }
 
   /**
-   * Net signed balance effect of all completed transactions matching `createdAt`.
+   * Net signed balance effect of all balance-moving (Completed or RolledBack)
+   * transactions matching `createdAt`.
    * Used to roll the current balance backwards to a historical opening/closing point.
    */
   async signedBalanceEffect(
@@ -59,7 +62,7 @@ export class ReportsRepository {
   ): Promise<Prisma.Decimal> {
     const grouped = await prisma.transaction.groupBy({
       by: ["type"],
-      where: { accountId, status: "Completed", createdAt },
+      where: { accountId, status: { in: [...BALANCE_MOVING_STATUSES] }, createdAt },
       _sum: { amount: true },
     });
 

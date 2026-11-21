@@ -5,6 +5,7 @@ import {
   resolveAlertSchema,
 } from "./alert.schema.js";
 import { HttpError } from "../../utils/http-error.js";
+import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 import { emitAlert, emitAlertResolved } from "../../realtime/monitor.js";
 import type { Prisma, AlertSeverity } from "../../generated/prisma/client.js";
 
@@ -92,7 +93,7 @@ export class AlertService {
     return alert;
   }
 
-  async resolveAlert(managerId: string, alertId: string, body: unknown) {
+  async resolveAlert(managerId: string, alertId: string, body: unknown, ipAddress?: string) {
     const manager = await this.getActiveManager(managerId);
     const param = alertIdParamSchema.parse({ alertId });
     const validated = resolveAlertSchema.parse(body);
@@ -103,11 +104,30 @@ export class AlertService {
     }
     this.assertBranchAccess(manager, existing.branchId);
 
-    const resolved = await this.repo.resolve(param.alertId, {
-      resolutionStatus: validated.status,
-      resolvedBy: manager.id,
-      resolutionNote: validated.note,
-    });
+    const resolved = await this.repo.resolve(
+      param.alertId,
+      {
+        resolutionStatus: validated.status,
+        resolvedBy: manager.id,
+        resolutionNote: validated.note,
+      },
+      {
+        actorType: "Manager",
+        managerId: manager.id,
+        branchId: existing.branchId ?? manager.branchId,
+        actionType:
+          validated.status === "Resolved" ? AUDIT_ACTIONS.ALERT_RESOLVED : AUDIT_ACTIONS.ALERT_DISMISSED,
+        targetType: "SecurityAlert",
+        targetId: existing.id,
+        metadata: {
+          from: "Open",
+          to: validated.status,
+          note: validated.note ?? null,
+          transactionId: existing.transactionId,
+        },
+        ipAddress,
+      },
+    );
 
     if (!resolved) {
       throw new HttpError(409, "Alert has already been resolved");

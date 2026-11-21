@@ -20,6 +20,7 @@ import {
   verifyManagerRefreshToken,
 } from "../../utils/jwt.js";
 import { HttpError } from "../../utils/http-error.js";
+import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 import type { ManagerRole, Prisma } from "../../generated/prisma/client.js";
 
 export class ManagerAuthService {
@@ -89,7 +90,7 @@ export class ManagerAuthService {
     return tokens;
   }
 
-  async createManager(data: CreateManagerInput) {
+  async createManager(data: CreateManagerInput, actingManagerId?: string, ipAddress?: string) {
     const validated = createManagerSchema.parse(data);
 
     const existing = await this.managerRepo.findByEmail(validated.email);
@@ -104,13 +105,33 @@ export class ManagerAuthService {
 
     const passwordHash = await bcrypt.hash(validated.password, 12);
 
-    const manager = await this.managerRepo.create({
-      branchId: validated.branchId,
-      role: validated.role as ManagerRole,
-      fullName: validated.fullName,
-      email: validated.email,
-      passwordHash,
-    });
+    const manager = await this.managerRepo.create(
+      {
+        branchId: validated.branchId,
+        role: validated.role as ManagerRole,
+        fullName: validated.fullName,
+        email: validated.email,
+        passwordHash,
+      },
+      actingManagerId
+        ? {
+            actorType: "Manager",
+            managerId: actingManagerId,
+            branchId: validated.branchId,
+            actionType: AUDIT_ACTIONS.MANAGER_CREATED,
+            targetType: "Manager",
+            // Placeholder: the repository fills in the new manager's id atomically.
+            targetId: "",
+            metadata: {
+              fullName: validated.fullName,
+              email: validated.email,
+              role: validated.role,
+              branchId: validated.branchId,
+            },
+            ipAddress,
+          }
+        : undefined,
+    );
 
     return {
       id: manager.id,
@@ -178,6 +199,7 @@ export class ManagerAuthService {
     actingManagerId: string,
     managerId: string,
     data: UpdateManagerInput,
+    ipAddress?: string,
   ) {
     const validated = updateManagerSchema.parse(data);
 
@@ -235,10 +257,34 @@ export class ManagerAuthService {
       updateData.isActive = validated.isActive;
     }
 
-    return this.managerRepo.updateManager(managerId, updateData);
+    // Record old -> new for every changed field (never the password itself).
+    const changes: Record<string, { from: string | boolean | null; to: string | boolean | null }> = {};
+    for (const field of ["branchId", "role", "fullName", "email", "isActive"] as const) {
+      const next = updateData[field];
+      if (next !== undefined && next !== manager[field]) {
+        changes[field] = { from: manager[field], to: next };
+      }
+    }
+    if (updateData.passwordHash) {
+      changes.password = { from: null, to: "changed" };
+    }
+
+    return this.managerRepo.updateManager(managerId, updateData, {
+      actorType: "Manager",
+      managerId: actingManagerId,
+      branchId: updateData.branchId ?? manager.branchId,
+      actionType: AUDIT_ACTIONS.MANAGER_UPDATED,
+      targetType: "Manager",
+      targetId: managerId,
+      metadata: {
+        ...(changes.role ? { from: String(changes.role.from), to: String(changes.role.to) } : {}),
+        changes,
+      },
+      ipAddress,
+    });
   }
 
-  async deleteManager(actingManagerId: string, managerId: string) {
+  async deleteManager(actingManagerId: string, managerId: string, ipAddress?: string) {
     if (actingManagerId === managerId) {
       throw new HttpError(400, "Admin cannot delete their own account");
     }
@@ -248,7 +294,16 @@ export class ManagerAuthService {
       throw new HttpError(404, "Manager not found");
     }
 
-    return this.managerRepo.deleteManager(managerId);
+    return this.managerRepo.deleteManager(managerId, {
+      actorType: "Manager",
+      managerId: actingManagerId,
+      branchId: manager.branchId,
+      actionType: AUDIT_ACTIONS.MANAGER_DELETED,
+      targetType: "Manager",
+      targetId: managerId,
+      metadata: { fullName: manager.fullName, email: manager.email, role: manager.role },
+      ipAddress,
+    });
   }
 
   async getProfile(managerId: string) {

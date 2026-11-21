@@ -3,6 +3,7 @@ import { updateSystemSettingsSchema } from "./system-settings.schema.js";
 import type { UpdateSystemSettingsInput } from "./system-settings.schema.js";
 import { invalidateSystemFlagsCache } from "./system-settings.cache.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { AUDIT_ACTIONS } from "../audit/audit.constants.js";
 
 export class SystemSettingsService {
   private settingsRepo: SystemSettingsRepository;
@@ -16,11 +17,29 @@ export class SystemSettingsService {
     return this.toResponse(settings);
   }
 
-  async updateSettings(managerId: string, data: unknown) {
+  async updateSettings(managerId: string, data: unknown, ipAddress?: string) {
     const validated = updateSystemSettingsSchema.parse(data);
     const updateData = this.buildUpdateData(validated, managerId);
 
-    const settings = await this.settingsRepo.updateSettings(updateData);
+    // Record old -> new for every field in the request (limits, maintenance mode, ...).
+    const before: Record<string, unknown> = this.toResponse(await this.settingsRepo.getSettings());
+    const changes: Record<string, { from: string | null; to: string | null }> = {};
+    for (const [field, value] of Object.entries(validated)) {
+      const old = before[field];
+      const from = old === null || old === undefined ? null : String(old);
+      const to = value === null || value === undefined ? null : String(value);
+      if (from !== to) changes[field] = { from, to };
+    }
+
+    const settings = await this.settingsRepo.updateSettings(updateData, {
+      actorType: "Manager",
+      managerId,
+      actionType: AUDIT_ACTIONS.SYSTEM_SETTINGS_UPDATED,
+      targetType: "SystemSettings",
+      targetId: String(before.id ?? 1),
+      metadata: { changes },
+      ipAddress,
+    });
     invalidateSystemFlagsCache();
     return this.toResponse(settings);
   }
