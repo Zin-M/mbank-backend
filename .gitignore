@@ -118,3 +118,6 @@ src/generated
 
 /src/generated/prisma
 .env
+
+# Stray Node/V8 compile cache (created when a temp-dir env var was unset)
+/undefined/
