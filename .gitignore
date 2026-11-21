@@ -121,3 +121,6 @@ src/generated
 
 # Stray Node/V8 compile cache (created when a temp-dir env var was unset)
 /undefined/
+
+# Agent / AI-tool local settings
+.claude/
