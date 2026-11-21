@@ -12,8 +12,6 @@ declare global {
   }
 }
 
-// ─── Customer Auth ───────────────────────────────────
-
 export const authenticate: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
 
@@ -33,8 +31,6 @@ export const authenticate: RequestHandler = (req: Request, res: Response, next: 
   }
 };
 
-// ─── Manager Auth ────────────────────────────────────
-
 export const authenticateManager: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
 
@@ -53,8 +49,6 @@ export const authenticateManager: RequestHandler = (req: Request, res: Response,
     res.status(401).json(errorResponse("Unauthorized: Invalid or expired token"));
   }
 };
-
-// ─── Role Guard ──────────────────────────────────────
 
 export const authorizeRoles = (...roles: string[]): RequestHandler => {
   return (req: Request, res: Response, next: NextFunction) => {

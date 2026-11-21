@@ -29,26 +29,20 @@ import { monitorPageHtml } from "./realtime/monitor-page.js";
 import { buildBullBoardRouter, bullBoardBasicAuth, BULL_BOARD_PATH } from "./queue/bull-board.js";
 import { setupSwagger } from "./swagger/index.js";
 
-/**
- * Create and configure the Express application.
- */
 const app = express();
 
 // Behind a reverse proxy (nginx/load balancer): trust X-Forwarded-* so the
 // real client IP is used for rate limiting and logging. Configurable via TRUST_PROXY.
 app.set("trust proxy", config.TRUST_PROXY);
 
-// --------------- Global Middleware ---------------
 app.use(securityHeaders);
 app.use(cors({ origin: config.CORS_ORIGIN }));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(requestGuard);
 
-// --------------- API Documentation ---------------
 setupSwagger(app);
 
-// --------------- Routes --------------------------
 app.use("/api/auth", authRoutes);
 app.use("/api/manager", managerAuthRoutes);
 app.use("/api/manager/branches", branchRoutes);
@@ -71,16 +65,14 @@ app.use("/api/support", supportRoutes);
 app.use("/api/reports", reportsCustomerRoutes);
 app.use("/api/notifications", notificationRoutes);
 
-// --------------- Background Job Dashboard --------
 // Bull-Board UI (HTTP Basic Auth). Track queues at /admin/queues.
 app.use(BULL_BOARD_PATH, bullBoardBasicAuth, buildBullBoardRouter());
 
-// --------------- Live Monitoring Test Page -------
 app.get("/monitor", (_req, res) => {
   res.type("html").send(monitorPageHtml);
 });
 
-// --------------- Error Handling (must be last) ---
+// Error handler must be registered last.
 app.use(errorHandler);
 
 export default app;

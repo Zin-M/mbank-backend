@@ -24,8 +24,6 @@ export class MonitoringChartsService {
     this.repo = new MonitoringChartsRepository();
   }
 
-  // ─── 1. Transaction volume trend ───────────────────
-
   async transactionVolumeTrend(managerId: string, query: unknown) {
     const scope = await this.getScope(managerId);
     const validated = volumeTrendQuerySchema.parse(query);
@@ -77,8 +75,6 @@ export class MonitoringChartsService {
     };
   }
 
-  // ─── 2. Transaction mix ────────────────────────────
-
   async transactionMix(managerId: string, query: unknown) {
     const scope = await this.getScope(managerId);
     const validated = chartWindowQuerySchema.parse(query);
@@ -98,8 +94,6 @@ export class MonitoringChartsService {
       }),
     };
   }
-
-  // ─── 3. Customer growth ────────────────────────────
 
   async customerGrowth(managerId: string, query: unknown) {
     const scope = await this.getScope(managerId);
@@ -136,8 +130,6 @@ export class MonitoringChartsService {
       }),
     };
   }
-
-  // ─── 4. Security alerts summary ────────────────────
 
   async alertsSummary(managerId: string, query: unknown) {
     const scope = await this.getScope(managerId);
@@ -176,8 +168,6 @@ export class MonitoringChartsService {
     return { byStatus, avgResolutionMinutes };
   }
 
-  // ─── 5. Tier distribution ──────────────────────────
-
   async tierDistribution(managerId: string) {
     const scope = await this.getScope(managerId);
     const { tiers, counts } = await this.repo.tierDistribution(scope);
@@ -191,8 +181,6 @@ export class MonitoringChartsService {
       })),
     };
   }
-
-  // ─── 6. Branch comparison (Admin only) ─────────────
 
   async branchComparison(managerId: string, query: unknown) {
     // Route-level guard already restricts to Admin; re-check the account is live.
@@ -221,8 +209,6 @@ export class MonitoringChartsService {
 
     return { items };
   }
-
-  // ─── Helpers ───────────────────────────────────────
 
   /** Returns the branchId to scope by, or null for Admins (global visibility). */
   private async getScope(managerId: string): Promise<string | null> {

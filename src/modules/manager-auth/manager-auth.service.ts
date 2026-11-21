@@ -29,8 +29,6 @@ export class ManagerAuthService {
     this.managerRepo = new ManagerRepository();
   }
 
-  // ─── Login ───────────────────────────────────────────
-
   async login(data: ManagerLoginInput) {
     const validated = managerLoginSchema.parse(data);
 
@@ -68,8 +66,6 @@ export class ManagerAuthService {
     };
   }
 
-  // ─── Refresh Token ─────────────────────────────────
-
   async refreshToken(data: ManagerRefreshTokenInput) {
     const validated = managerRefreshTokenSchema.parse(data);
 
@@ -92,8 +88,6 @@ export class ManagerAuthService {
 
     return tokens;
   }
-
-  // ─── Create Manager (Admin only) ───────────────────
 
   async createManager(data: CreateManagerInput) {
     const validated = createManagerSchema.parse(data);
@@ -127,8 +121,6 @@ export class ManagerAuthService {
       isActive: manager.isActive,
     };
   }
-
-  // ─── List Managers (Admin only) ────────────────────
 
   async listManagers(query: unknown) {
     const validated = listManagersQuerySchema.parse(query);
@@ -181,8 +173,6 @@ export class ManagerAuthService {
       totalPages: Math.ceil(total / validated.limit),
     };
   }
-
-  // ─── Update Manager (Admin only) ───────────────────
 
   async updateManager(
     actingManagerId: string,
@@ -248,8 +238,6 @@ export class ManagerAuthService {
     return this.managerRepo.updateManager(managerId, updateData);
   }
 
-  // ─── Delete Manager (Admin only) ───────────────────
-
   async deleteManager(actingManagerId: string, managerId: string) {
     if (actingManagerId === managerId) {
       throw new HttpError(400, "Admin cannot delete their own account");
@@ -262,8 +250,6 @@ export class ManagerAuthService {
 
     return this.managerRepo.deleteManager(managerId);
   }
-
-  // ─── Get Profile ───────────────────────────────────
 
   async getProfile(managerId: string) {
     const manager = await this.managerRepo.findById(managerId);
@@ -282,8 +268,6 @@ export class ManagerAuthService {
     };
   }
 
-  // ─── Update Profile (name / password only) ─────────
-
   async updateProfile(managerId: string, data: UpdateManagerProfileInput) {
     const validated = updateManagerProfileSchema.parse(data);
 
@@ -292,7 +276,6 @@ export class ManagerAuthService {
       throw new HttpError(404, "Manager not found");
     }
 
-    // Verify current password
     const isValidPassword = await bcrypt.compare(
       validated.currentPassword,
       manager.passwordHash,

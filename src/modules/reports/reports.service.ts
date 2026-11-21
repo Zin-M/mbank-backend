@@ -36,8 +36,6 @@ export class ReportsService {
     this.repo = new ReportsRepository();
   }
 
-  // ─── Customer: monthly e-statement ─────────────────
-
   async getStatement(customerId: string, query: unknown): Promise<ReportPayload<unknown>> {
     const validated = statementQuerySchema.parse(query);
     const { from, to } = this.statementRange(validated.from, validated.to);
@@ -137,8 +135,6 @@ export class ReportsService {
     };
   }
 
-  // ─── Manager: audit & compliance export ────────────
-
   async exportAuditLogs(managerId: string, query: unknown): Promise<ReportPayload<unknown>> {
     const manager = await this.getActiveManager(managerId);
     const validated = auditReportQuerySchema.parse(query);
@@ -200,8 +196,6 @@ export class ReportsService {
     return { filenameBase: `audit_logs_${this.dateStamp(new Date())}`, data, csv: toCsv(columns, records) };
   }
 
-  // ─── Manager: KYC/AML pending queue ────────────────
-
   async getKycPendingQueue(managerId: string, query: unknown): Promise<ReportPayload<unknown>> {
     const manager = await this.getActiveManager(managerId);
     const validated = kycPendingQuerySchema.parse(query);
@@ -257,8 +251,6 @@ export class ReportsService {
 
     return { filenameBase: `kyc_pending_${this.dateStamp(new Date())}`, data, csv: toCsv(columns, queue) };
   }
-
-  // ─── Manager: security alert summary ───────────────
 
   async getAlertSummary(managerId: string, query: unknown): Promise<ReportPayload<unknown>> {
     const manager = await this.getActiveManager(managerId);
@@ -344,8 +336,6 @@ export class ReportsService {
     return { filenameBase: `alert_summary_${this.dateStamp(new Date())}`, data, csv: toCsv(columns, rows) };
   }
 
-  // ─── Manager: automated tier-upgrade summary ───────
-
   async getTierUpgradeSummary(managerId: string, query: unknown): Promise<ReportPayload<unknown>> {
     const manager = await this.getActiveManager(managerId);
     const validated = tierUpgradeReportQuerySchema.parse(query);
@@ -392,8 +382,6 @@ export class ReportsService {
 
     return { filenameBase: `tier_upgrades_${this.dateStamp(new Date())}`, data, csv: toCsv(columns, upgrades) };
   }
-
-  // ─── Helpers ───────────────────────────────────────
 
   private async getActiveManager(managerId: string) {
     const manager = await this.repo.findManagerById(managerId);

@@ -9,8 +9,6 @@ export class SupportController {
     this.service = new SupportService();
   }
 
-  // ─── Customer handlers ─────────────────────────────
-
   createTicket = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.createTicket(req.customer!.customerId, req.body);
@@ -50,8 +48,6 @@ export class SupportController {
       next(error);
     }
   };
-
-  // ─── Manager handlers ──────────────────────────────
 
   listTickets = async (req: Request, res: Response, next: NextFunction) => {
     try {

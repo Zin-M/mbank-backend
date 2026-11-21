@@ -13,13 +13,9 @@ const rangeOrder = (data: { from?: Date; to?: Date }) =>
   !data.from || !data.to || data.from <= data.to;
 const rangeOrderError = { message: "`from` must be on or before `to`", path: ["from"] };
 
-// ─── Customer: monthly e-statement ───────────────────
-
 export const statementQuerySchema = z
   .object(dateRangeShape)
   .refine(rangeOrder, rangeOrderError);
-
-// ─── Manager: audit & compliance export ──────────────
 
 export const auditReportQuerySchema = z
   .object({
@@ -29,20 +25,14 @@ export const auditReportQuerySchema = z
   })
   .refine(rangeOrder, rangeOrderError);
 
-// ─── Manager: KYC/AML pending queue ──────────────────
-
 export const kycPendingQuerySchema = z.object({
   branchId: z.string().uuid().optional(),
   format: reportFormatSchema,
 });
 
-// ─── Manager: security alert summary ─────────────────
-
 export const alertReportQuerySchema = z
   .object(dateRangeShape)
   .refine(rangeOrder, rangeOrderError);
-
-// ─── Manager: automated tier-upgrade summary ─────────
 
 export const tierUpgradeReportQuerySchema = z
   .object(dateRangeShape)

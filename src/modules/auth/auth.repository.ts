@@ -56,7 +56,6 @@ export class OtpRepository {
     });
   }
 
-  // ─── Password-reset OTPs ─────────────────────────────
   // A separate purpose so a reset code can never satisfy an account-verification
   // or step-up check (or vice versa).
 

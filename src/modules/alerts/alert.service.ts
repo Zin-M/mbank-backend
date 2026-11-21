@@ -57,8 +57,6 @@ export class AlertService {
     }
   }
 
-  // ─── Manager operations ────────────────────────────
-
   async listAlerts(managerId: string, query: unknown) {
     const manager = await this.getActiveManager(managerId);
     const validated = listAlertsQuerySchema.parse(query);
@@ -125,8 +123,6 @@ export class AlertService {
 
     return resolved;
   }
-
-  // ─── Helpers ───────────────────────────────────────
 
   private async getActiveManager(managerId: string) {
     const manager = await this.repo.findManagerById(managerId);

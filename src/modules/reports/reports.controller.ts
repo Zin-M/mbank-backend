@@ -11,8 +11,6 @@ export class ReportsController {
     this.service = new ReportsService();
   }
 
-  // ─── Customer ──────────────────────────────────────
-
   getStatement = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const payload = await this.service.getStatement(req.customer!.customerId, req.query);
@@ -21,8 +19,6 @@ export class ReportsController {
       next(error);
     }
   };
-
-  // ─── Manager ───────────────────────────────────────
 
   exportAuditLogs = async (req: Request, res: Response, next: NextFunction) => {
     try {

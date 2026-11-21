@@ -76,8 +76,6 @@ export const sendPasswordResetEmail = async (
   await sendMail(to, "Reset your MBank password", html);
 };
 
-// ─── Account status change ───────────────────────────
-
 export type AccountStatusEvent =
   | "approved"
   | "rejected"
@@ -147,8 +145,6 @@ export const sendAccountStatusEmail = async (
 
   await sendMail(to, copy.subject, html);
 };
-
-// ─── Account tier change ─────────────────────────────
 
 export interface TierChangeEmailInput {
   fromTier: string;

@@ -25,7 +25,6 @@ export function initializeSocket(httpServer: HttpServer): Server {
     },
   });
 
-  // ─── Authentication handshake (managers + customers) ───
   io.use(async (socket, next) => {
     try {
       const token =

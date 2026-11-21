@@ -26,8 +26,6 @@ const messageText = z
   .min(1, { message: "Message cannot be empty" })
   .max(5000, { message: "Message must be at most 5000 characters" });
 
-// ─── Customer inputs ─────────────────────────────────
-
 export const createTicketSchema = z.object({
   category: ticketCategorySchema,
   subject: z
@@ -47,8 +45,6 @@ export const listMyTicketsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   status: ticketStatusSchema.optional(),
 });
-
-// ─── Manager inputs ──────────────────────────────────
 
 export const managerListTicketsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

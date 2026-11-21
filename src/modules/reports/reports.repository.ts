@@ -28,8 +28,6 @@ export class ReportsRepository {
     });
   }
 
-  // ─── Customer statement ────────────────────────────
-
   async findAccountByCustomerId(customerId: string) {
     return prisma.account.findFirst({
       where: { customerId },
@@ -71,8 +69,6 @@ export class ReportsRepository {
     );
   }
 
-  // ─── Audit & compliance export ─────────────────────
-
   async listAuditLogsForExport(where: Prisma.AuditLogWhereInput) {
     return prisma.auditLog.findMany({
       where,
@@ -94,8 +90,6 @@ export class ReportsRepository {
       },
     });
   }
-
-  // ─── KYC/AML pending queue ─────────────────────────
 
   async listPendingCustomers(where: Prisma.CustomerWhereInput) {
     return prisma.customer.findMany({
@@ -129,8 +123,6 @@ export class ReportsRepository {
     });
     return new Map(branches.map((b) => [b.id, b.name]));
   }
-
-  // ─── Security alert summary ────────────────────────
 
   async listAlertsForExport(where: Prisma.SecurityAlertWhereInput) {
     return prisma.securityAlert.findMany({
@@ -167,8 +159,6 @@ export class ReportsRepository {
       where: { ...where, actionType: AUDIT_ACTIONS.ACCOUNT_FROZEN },
     });
   }
-
-  // ─── Automated tier-upgrade summary ────────────────
 
   /** SYSTEM-actor tier changes written by the nightly tier-evaluation batch. */
   async listSystemTierUpgrades(where: Prisma.AuditLogWhereInput) {

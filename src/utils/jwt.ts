@@ -1,8 +1,6 @@
 import jwt from "jsonwebtoken";
 import config from "../config/index.js";
 
-// ─── Customer JWT ────────────────────────────────────
-
 export interface JwtPayload {
   customerId: string;
   email: string;
@@ -30,8 +28,6 @@ export const generateTokens = (payload: JwtPayload): { accessToken: string; refr
     refreshToken: generateRefreshToken(payload),
   };
 };
-
-// ─── Manager JWT ─────────────────────────────────────
 
 export interface ManagerJwtPayload {
   managerId: string;

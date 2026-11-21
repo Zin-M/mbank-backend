@@ -12,8 +12,6 @@ const SUPER_ADMIN = {
 async function main() {
   console.log("🌱 Starting database seeding...\n");
 
-  // ─── 1. Ensure a default branch exists ─────────────
-
   let branch = await prisma.branch.findFirst();
   if (!branch) {
     branch = await prisma.branch.create({
@@ -24,11 +22,7 @@ async function main() {
     console.log(`ℹ️  Branch already exists: "${branch.name}" (${branch.id})`);
   }
 
-  // ─── 1b. Ensure account tiers exist ────────────────
-
   await seedTiers();
-
-  // ─── 2. Create super admin manager ────────────────
 
   const existing = await prisma.manager.findFirst({
     where: {

@@ -41,7 +41,6 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8, { message: "Password must be at least 8 characters" }),
 });
 
-// Inferred types
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;

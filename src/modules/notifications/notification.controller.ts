@@ -9,8 +9,6 @@ export class NotificationController {
     this.service = new NotificationService();
   }
 
-  // ─── Manager inbox ─────────────────────────────────
-
   listManagerNotifications = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.service.listNotifications(
@@ -64,8 +62,6 @@ export class NotificationController {
       next(error);
     }
   };
-
-  // ─── Customer inbox ────────────────────────────────
 
   listCustomerNotifications = async (req: Request, res: Response, next: NextFunction) => {
     try {

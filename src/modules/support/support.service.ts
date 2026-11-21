@@ -26,8 +26,6 @@ export class SupportService {
     this.repo = new SupportRepository();
   }
 
-  // ─── Customer ──────────────────────────────────────
-
   async createTicket(customerId: string, body: unknown) {
     const validated = createTicketSchema.parse(body);
     const ticket = await this.repo.createTicketWithFirstMessage({
@@ -113,8 +111,6 @@ export class SupportService {
 
     return { message, ticket };
   }
-
-  // ─── Manager ───────────────────────────────────────
 
   async listTickets(managerId: string, query: unknown) {
     const manager = await this.getActiveManager(managerId);
@@ -210,8 +206,6 @@ export class SupportService {
 
     return this.repo.updateTicket(param.ticketId, data);
   }
-
-  // ─── Helpers ───────────────────────────────────────
 
   private async getActiveManager(managerId: string) {
     const manager = await this.repo.findManagerById(managerId);
